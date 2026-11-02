@@ -337,6 +337,25 @@ export async function adminDeleteCertification(certId: string, key: string) {
   return res.json();
 }
 
+export async function adminUploadFile(file: File, key: string) {
+  const formData = new FormData();
+  formData.append("file", file);
+
+  const res = await fetch(`${API_BASE}/api/admin/upload-file`, {
+    method: "POST",
+    headers: {
+      "x-admin-key": key,
+    },
+    body: formData,
+  });
+
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail || "Failed to upload file");
+  }
+  return res.json();
+}
+
 export async function adminGetMessages(key: string) {
   const res = await fetch(`${API_BASE}/api/admin/messages`, {
     headers: { "x-admin-key": key },

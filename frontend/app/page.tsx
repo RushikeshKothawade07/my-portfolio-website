@@ -40,12 +40,21 @@ export default function HomePage() {
 
       {/* Main Content Sections */}
       <main className="relative z-10 space-y-0">
-        <Hero onOpenChatbot={() => setIsChatOpen(true)} />
+        <Hero
+          onOpenChatbot={() => setIsChatOpen(true)}
+          title={profile.heroTitle}
+          description={profile.heroDescription}
+          currentRole={profile.currentRole}
+          location={profile.location}
+          yearsOfExperience={profile.yearsOfExperience}
+          resumeUrl={profile.contacts?.resumeUrl}
+        />
 
         {/* 01 / PROFILE */}
         <About
           summary={profile.summary}
           careerDirection={profile.careerDirection}
+          currentRole={profile.currentRole}
         />
 
         {/* 02 / VERIFIED PLATFORMS & DIRECTORY (Moved right after About Me) */}

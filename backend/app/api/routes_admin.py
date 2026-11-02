@@ -35,6 +35,11 @@ def get_frontend_certificates_dir() -> Path:
     frontend_dir.mkdir(parents=True, exist_ok=True)
     return frontend_dir
 
+def get_frontend_uploads_dir() -> Path:
+    frontend_dir = Path(__file__).resolve().parent.parent.parent.parent / "frontend" / "public" / "uploads"
+    frontend_dir.mkdir(parents=True, exist_ok=True)
+    return frontend_dir
+
 def verify_admin_key(x_admin_key: str = Header(None)):
     if not x_admin_key or x_admin_key != settings.ADMIN_SECRET_KEY:
         raise HTTPException(status_code=401, detail="Invalid admin authorization key")
@@ -445,7 +450,8 @@ async def add_certification(
         credential_id=c.credentialId,
         verification_url=c.verificationUrl,
         status=c.status,
-        badge=c.badge
+        badge=c.badge,
+        image_url=c.imageUrl
     )
     db.add(new_cert)
     await db.commit()
@@ -477,6 +483,8 @@ async def update_certification(
         cert.status = c.status
     if c.badge is not None:
         cert.badge = c.badge
+    if c.imageUrl is not None:
+        cert.image_url = c.imageUrl
         
     await db.commit()
     await db.refresh(cert)
@@ -496,7 +504,38 @@ async def delete_certification(
     await db.commit()
     return {"success": True, "message": "Certification deleted"}
 
-# Update Profile headline/summary/status
+# Upload general file (images, certificates, awards, logos)
+@router.post("/upload-file")
+async def upload_file(
+    file: UploadFile = File(...),
+    authorized: bool = Depends(verify_admin_key)
+):
+    ext = os.path.splitext(file.filename or "")[1].lower()
+    if ext not in [".png", ".jpg", ".jpeg", ".webp", ".svg", ".gif", ".pdf"]:
+        raise HTTPException(
+            status_code=400,
+            detail="Supported formats: PNG, JPG, JPEG, WEBP, SVG, GIF, PDF."
+        )
+    
+    contents = await file.read()
+    if len(contents) > 20 * 1024 * 1024:
+        raise HTTPException(status_code=400, detail="File exceeds 20MB limit.")
+    
+    target_dir = get_frontend_uploads_dir()
+    clean_stem = re.sub(r'[^a-zA-Z0-9_-]', '', Path(file.filename or "file").stem)[:40]
+    filename = f"{clean_stem}_{int(time.time())}{ext}"
+    target_path = target_dir / filename
+    
+    with open(target_path, "wb") as f:
+        f.write(contents)
+        
+    return {
+        "success": True,
+        "url": f"/uploads/{filename}?t={int(time.time())}",
+        "filename": filename
+    }
+
+# Update Profile headline/summary/status/beliefs/links/achievements
 @router.put("/profile")
 async def update_profile(
     p: UpdateProfileRequest,
@@ -532,6 +571,18 @@ async def update_profile(
         profile.github = p.github
     if p.resumeUrl is not None:
         profile.resume_url = p.resumeUrl
+    if p.profileLinks is not None:
+        profile.profile_links = p.profileLinks
+    if p.achievements is not None:
+        profile.achievements = p.achievements
+    if p.beliefs is not None:
+        profile.beliefs = p.beliefs
+    if p.heroTitle is not None:
+        profile.hero_title = p.heroTitle
+    if p.heroDescription is not None:
+        profile.hero_description = p.heroDescription
+    if p.customSections is not None:
+        profile.custom_sections = p.customSections
 
     await db.commit()
     

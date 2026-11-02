@@ -133,6 +133,12 @@ class UpdateProfileRequest(BaseModel):
     linkedin: Optional[str] = None
     github: Optional[str] = None
     resumeUrl: Optional[str] = None
+    profileLinks: Optional[List[Dict[str, Any]]] = None
+    achievements: Optional[List[Dict[str, Any]]] = None
+    beliefs: Optional[List[Dict[str, Any]]] = None
+    heroTitle: Optional[str] = None
+    heroDescription: Optional[str] = None
+    customSections: Optional[Dict[str, Any]] = None
 
 class CreateSkillRequest(BaseModel):
     category: str
@@ -181,6 +187,7 @@ class UpdateCertificationRequest(BaseModel):
     verificationUrl: Optional[str] = None
     status: Optional[str] = None
     badge: Optional[str] = None
+    imageUrl: Optional[str] = None
 
 class CreateCertificationRequest(BaseModel):
     id: str
@@ -191,6 +198,7 @@ class CreateCertificationRequest(BaseModel):
     verificationUrl: str
     status: str = "Active"
     badge: Optional[str] = None
+    imageUrl: Optional[str] = None
 
 class CreateExperienceRequest(BaseModel):
     id: Optional[str] = None

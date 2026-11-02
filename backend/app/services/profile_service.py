@@ -157,6 +157,18 @@ async def get_full_profile_data(db: AsyncSession) -> Dict[str, Any]:
             "github": profile_db.github,
             "resumeUrl": profile_db.resume_url
         }
+        if getattr(profile_db, 'profile_links', None) is not None:
+            static_data["profileLinks"] = profile_db.profile_links
+        if getattr(profile_db, 'achievements', None) is not None:
+            static_data["achievements"] = profile_db.achievements
+        if getattr(profile_db, 'beliefs', None) is not None:
+            static_data["beliefs"] = profile_db.beliefs
+        if getattr(profile_db, 'hero_title', None) is not None:
+            static_data["heroTitle"] = profile_db.hero_title
+        if getattr(profile_db, 'hero_description', None) is not None:
+            static_data["heroDescription"] = profile_db.hero_description
+        if getattr(profile_db, 'custom_sections', None) is not None:
+            static_data["customSections"] = profile_db.custom_sections
 
     if projects_db:
         static_data["projects"] = [
@@ -199,7 +211,8 @@ async def get_full_profile_data(db: AsyncSession) -> Dict[str, Any]:
                 "credentialId": c.credential_id,
                 "verificationUrl": c.verification_url,
                 "status": c.status,
-                "badge": c.badge
+                "badge": c.badge,
+                "imageUrl": getattr(c, "image_url", None)
             }
             for c in certs_db
         ]

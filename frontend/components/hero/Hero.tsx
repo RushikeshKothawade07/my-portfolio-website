@@ -6,9 +6,26 @@ import { SystemNetworkCanvas } from "./SystemNetworkCanvas";
 
 interface HeroProps {
   onOpenChatbot?: () => void;
+  title?: string;
+  description?: string;
+  currentRole?: string;
+  location?: string;
+  yearsOfExperience?: string;
+  resumeUrl?: string;
 }
 
-export function Hero({ onOpenChatbot }: HeroProps) {
+export function Hero({
+  onOpenChatbot,
+  title = "Thinking. Building. Delivering.",
+  description = "I build production GenAI workflows, multi-agent systems, and scalable backend infrastructure that solve real-world problems.",
+  currentRole = "DELOITTE • INDIA",
+  location = "India",
+  yearsOfExperience = "2.5+ Years",
+  resumeUrl = "/resume.pdf",
+}: HeroProps) {
+  // Split title if it contains periods or line breaks for editorial rendering
+  const titleWords = title.split(".").map((w) => w.trim()).filter(Boolean);
+
   return (
     <section id="hero" className="relative min-h-[92vh] flex items-center pt-32 pb-20 overflow-hidden">
       <div className="max-w-6xl mx-auto px-6 w-full">
@@ -21,25 +38,32 @@ export function Hero({ onOpenChatbot }: HeroProps) {
                 AI ENGINEER
               </span>
               <span className="text-[#333833]">/</span>
-              <span className="font-mono text-xs text-[#D1D5DB]">DELOITTE • INDIA</span>
+              <span className="font-mono text-xs text-[#D1D5DB] uppercase">{currentRole}</span>
             </div>
 
-            {/* Re-framed Main Editorial Headline: "Thinking... Building... Delivering..." */}
+            {/* Re-framed Main Editorial Headline */}
             <div className="space-y-0.5">
               <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-[#FFFFFF] leading-[1.14]">
-                Thinking.
-                <span className="block text-[#B8F36B] font-extrabold mt-0.5">
-                  Building.
-                </span>
-                <span className="block text-[#FFFFFF] font-extrabold mt-0.5">
-                  Delivering.
-                </span>
+                {titleWords.length > 0 ? (
+                  titleWords.map((word, i) => (
+                    <span
+                      key={i}
+                      className={`block ${
+                        i === 1 ? "text-[#B8F36B]" : "text-[#FFFFFF]"
+                      } font-extrabold ${i > 0 ? "mt-0.5" : ""}`}
+                    >
+                      {word}.
+                    </span>
+                  ))
+                ) : (
+                  <span>{title}</span>
+                )}
               </h1>
             </div>
 
             {/* Subheading - Refined, Proportional & Readable */}
             <p className="text-base sm:text-lg text-[#D1D5DB] max-w-xl leading-relaxed font-normal">
-              I build production GenAI workflows, multi-agent systems, and scalable backend infrastructure that solve real-world problems.
+              {description}
             </p>
 
             {/* Action Buttons */}
@@ -60,7 +84,7 @@ export function Hero({ onOpenChatbot }: HeroProps) {
               </Link>
 
               <a
-                href="/resume.pdf"
+                href={resumeUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center space-x-2 px-3.5 py-3 text-xs font-mono text-[#D1D5DB] hover:text-[#B8F36B] transition-colors"
@@ -78,23 +102,23 @@ export function Hero({ onOpenChatbot }: HeroProps) {
                   Location
                 </div>
                 <div className="text-lg font-extrabold text-[#FFFFFF] mt-1">
-                  India
-                </div>
-              </div>
-              <div>
-                <div className="text-sm font-mono uppercase text-[#A1A1AA] tracking-wider">
-                  Domain
-                </div>
-                <div className="text-lg font-extrabold text-[#FFFFFF] mt-1">
-                  AI &amp; Systems
+                  {location}
                 </div>
               </div>
               <div>
                 <div className="text-sm font-mono uppercase text-[#A1A1AA] tracking-wider">
                   Experience
                 </div>
+                <div className="text-lg font-extrabold text-[#B8F36B] mt-1">
+                  {yearsOfExperience}
+                </div>
+              </div>
+              <div>
+                <div className="text-sm font-mono uppercase text-[#A1A1AA] tracking-wider">
+                  Focus
+                </div>
                 <div className="text-lg font-extrabold text-[#FFFFFF] mt-1">
-                  2.5+ Years
+                  GenAI / Systems
                 </div>
               </div>
             </div>

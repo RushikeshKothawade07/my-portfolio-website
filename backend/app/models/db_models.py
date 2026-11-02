@@ -21,6 +21,12 @@ class ProfileModel(Base):
     linkedin = Column(String(255), nullable=False)
     github = Column(String(255), nullable=False)
     resume_url = Column(String(255), default="/resume.pdf")
+    profile_links = Column(JSON, nullable=True) # Engineering Footprint & Social links
+    achievements = Column(JSON, nullable=True) # Competitive awards & honors
+    beliefs = Column(JSON, nullable=True) # Engineering philosophy & beliefs
+    hero_title = Column(String(255), nullable=True)
+    hero_description = Column(Text, nullable=True)
+    custom_sections = Column(JSON, nullable=True)
     updated_at = Column(DateTime, default=utcnow, onupdate=utcnow)
 
 class ProjectModel(Base):
@@ -79,6 +85,7 @@ class CertificationModel(Base):
     verification_url = Column(String(255), nullable=False)
     status = Column(String(50), default="Active")
     badge = Column(String(50), nullable=True)
+    image_url = Column(String(500), nullable=True)
     order_index = Column(Integer, default=0)
 
 class EducationModel(Base):

@@ -92,7 +92,7 @@ function BrandIcon({ id }: { id: string }) {
 
 export function ProfilesDirectory({ profiles }: ProfilesDirectoryProps) {
   return (
-    <section id="directory" className="py-24 border-t border-[#232723]">
+    <section id="footprint" className="py-24 border-t border-[#232723]">
       <div className="max-w-6xl mx-auto px-6">
         {/* Section Header */}
         <div className="mb-14">
@@ -115,8 +115,12 @@ export function ProfilesDirectory({ profiles }: ProfilesDirectoryProps) {
               className="p-6 rounded-2xl bg-[#141614] border border-[#232723] hover:border-[#B8F36B]/60 transition-all duration-300 flex items-center justify-between group shadow-xl shadow-black/30"
             >
               <div className="flex items-center space-x-4">
-                <div className="p-3.5 rounded-xl bg-[#181A18] border border-[#2B302B] group-hover:scale-110 transition-transform">
-                  <BrandIcon id={item.id} />
+                <div className="w-12 h-12 rounded-xl bg-[#181A18] border border-[#2B302B] flex items-center justify-center p-2 group-hover:scale-110 transition-transform overflow-hidden shrink-0">
+                  {item.imageUrl ? (
+                    <img src={item.imageUrl} alt={item.name} className="w-full h-full object-contain" />
+                  ) : (
+                    <BrandIcon id={item.id} />
+                  )}
                 </div>
                 <div className="space-y-1">
                   <div className="flex items-center space-x-2">

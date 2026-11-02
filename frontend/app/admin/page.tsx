@@ -26,7 +26,11 @@ import {
   Award,
   Pencil,
   X,
-  Edit3,
+  Compass,
+  Globe,
+  Share2,
+  Sparkles,
+  BookOpen,
 } from "lucide-react";
 import {
   verifyAdminKey,
@@ -46,10 +50,18 @@ import {
   adminUpdateCertification,
   adminDeleteCertification,
   adminUpdateProfile,
+  adminUploadFile,
   adminGetMessages,
   getProfile,
 } from "../../lib/api";
-import { Profile, Project, Certification } from "../../lib/types";
+import {
+  Profile,
+  Project,
+  Certification,
+  EngineeringProfileLink,
+  Achievement,
+  BeliefItem,
+} from "../../lib/types";
 
 export default function AdminPortalPage() {
   const [adminKey, setAdminKey] = useState("");
@@ -58,22 +70,56 @@ export default function AdminPortalPage() {
   const [authError, setAuthError] = useState("");
 
   const [activeTab, setActiveTab] = useState<
-    "skills" | "projects" | "experience" | "certifications" | "profile" | "messages"
-  >("skills");
+    "hero_bio" | "footprint" | "projects" | "skills" | "experience" | "certifications" | "messages"
+  >("hero_bio");
+
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loadingData, setLoadingData] = useState(false);
   const [actionStatus, setActionStatus] = useState<string>("");
 
-  // Skill Form State
-  const [newSkillCategory, setNewSkillCategory] = useState("AI & Machine Learning");
-  const [newSkillName, setNewSkillName] = useState("");
-  const [editingSkill, setEditingSkill] = useState<{
-    oldName: string;
-    newName: string;
-    category: string;
-  } | null>(null);
+  // 1. HERO, BIO & PHILOSOPHY STATE
+  const [heroBioForm, setHeroBioForm] = useState({
+    heroTitle: "Thinking. Building. Delivering.",
+    heroDescription:
+      "I build production GenAI workflows, multi-agent systems, and scalable backend infrastructure that solve real-world problems.",
+    name: "Rushikesh Kothawade",
+    currentRole: "Data Science Analyst at Deloitte",
+    location: "India",
+    yearsOfExperience: "2.5+",
+    statusIndicator: "Online",
+    summary: "",
+    careerDirection: "",
+    email: "rushikeshkothawade21@gmail.com",
+    linkedin: "https://linkedin.com/in/rushikesh-kothawade",
+    github: "https://github.com/rushikeshkothawade",
+    resumeUrl: "/resume.pdf",
+    beliefs: [] as BeliefItem[],
+  });
 
-  // Project Form State (Create)
+  // 2. ENGINEERING FOOTPRINT / SOCIAL STATE
+  const [footprintList, setFootprintList] = useState<EngineeringProfileLink[]>([]);
+  const [editingFootprintId, setEditingFootprintId] = useState<string | null>(null);
+  const [editFootprintForm, setEditFootprintForm] = useState<EngineeringProfileLink>({
+    id: "",
+    name: "",
+    handle: "",
+    url: "",
+    category: "Problem Solving",
+    badgeText: "",
+    imageUrl: "",
+  });
+  const [newFootprint, setNewFootprint] = useState<EngineeringProfileLink>({
+    id: "",
+    name: "",
+    handle: "",
+    url: "",
+    category: "Problem Solving",
+    badgeText: "",
+    imageUrl: "",
+  });
+  const [uploadingFootprint, setUploadingFootprint] = useState(false);
+
+  // 3. PROJECTS STATE
   const [newProject, setNewProject] = useState({
     title: "",
     slug: "",
@@ -89,8 +135,6 @@ export default function AdminPortalPage() {
   const [newProjectImageFile, setNewProjectImageFile] = useState<File | null>(null);
   const [newProjectImagePreview, setNewProjectImagePreview] = useState<string>("");
   const [uploadingProjectId, setUploadingProjectId] = useState<string | null>(null);
-
-  // Project Form State (Edit)
   const [editingProjectId, setEditingProjectId] = useState<string | null>(null);
   const [editProjectForm, setEditProjectForm] = useState({
     title: "",
@@ -108,7 +152,16 @@ export default function AdminPortalPage() {
     imageUrl: "",
   });
 
-  // Experience Form State (Create)
+  // 4. SKILLS STATE
+  const [newSkillCategory, setNewSkillCategory] = useState("AI & Machine Learning");
+  const [newSkillName, setNewSkillName] = useState("");
+  const [editingSkill, setEditingSkill] = useState<{
+    oldName: string;
+    newName: string;
+    category: string;
+  } | null>(null);
+
+  // 5. EXPERIENCE STATE
   const [newExp, setNewExp] = useState({
     company: "",
     role: "",
@@ -121,8 +174,6 @@ export default function AdminPortalPage() {
     logoUrl: "",
   });
   const [uploadingExpId, setUploadingExpId] = useState<string | null>(null);
-
-  // Experience Form State (Edit)
   const [editingExpId, setEditingExpId] = useState<string | null>(null);
   const [editExpForm, setEditExpForm] = useState({
     company: "",
@@ -136,7 +187,23 @@ export default function AdminPortalPage() {
     logoUrl: "",
   });
 
-  // Certifications Form State (Create & Edit)
+  // 6. CERTIFICATIONS & AWARDS STATE
+  const [achievementsList, setAchievementsList] = useState<Achievement[]>([]);
+  const [editingAchievementIdx, setEditingAchievementIdx] = useState<number | null>(null);
+  const [editAchievementForm, setEditAchievementForm] = useState<Achievement>({
+    title: "",
+    rank: "",
+    description: "",
+    verificationUrl: "",
+    imageUrl: "",
+  });
+  const [newAchievement, setNewAchievement] = useState<Achievement>({
+    title: "",
+    rank: "",
+    description: "",
+    verificationUrl: "",
+    imageUrl: "",
+  });
   const [newCert, setNewCert] = useState({
     id: "",
     name: "",
@@ -146,6 +213,7 @@ export default function AdminPortalPage() {
     verificationUrl: "",
     status: "Active",
     badge: "GCP",
+    imageUrl: "",
   });
   const [editingCertId, setEditingCertId] = useState<string | null>(null);
   const [editCertForm, setEditCertForm] = useState({
@@ -156,25 +224,10 @@ export default function AdminPortalPage() {
     verificationUrl: "",
     status: "Active",
     badge: "GCP",
+    imageUrl: "",
   });
 
-  // Profile Form State
-  const [profileForm, setProfileForm] = useState({
-    name: "",
-    headline: "",
-    currentRole: "",
-    location: "",
-    yearsOfExperience: "",
-    statusIndicator: "",
-    summary: "",
-    careerDirection: "",
-    email: "",
-    linkedin: "",
-    github: "",
-    resumeUrl: "",
-  });
-
-  // Contact Messages State
+  // 7. INBOX STATE
   const [messages, setMessages] = useState<any[]>([]);
 
   useEffect(() => {
@@ -207,20 +260,28 @@ export default function AdminPortalPage() {
     try {
       const data = await getProfile();
       setProfile(data);
-      setProfileForm({
+
+      setHeroBioForm({
+        heroTitle: data.heroTitle || "Thinking. Building. Delivering.",
+        heroDescription:
+          data.heroDescription ||
+          "I build production GenAI workflows, multi-agent systems, and scalable backend infrastructure that solve real-world problems.",
         name: data.name || "Rushikesh Kothawade",
-        headline: data.headline || "",
-        currentRole: data.currentRole || "AI Engineer",
+        currentRole: data.currentRole || "Data Science Analyst at Deloitte",
         location: data.location || "India",
         yearsOfExperience: data.yearsOfExperience || "2.5+",
-        statusIndicator: data.statusIndicator || "online",
+        statusIndicator: data.statusIndicator || "Online",
         summary: data.summary || "",
         careerDirection: data.careerDirection || "",
-        email: data.contacts?.email || "",
+        email: data.contacts?.email || "rushikeshkothawade21@gmail.com",
         linkedin: data.contacts?.linkedin || "",
         github: data.contacts?.github || "",
         resumeUrl: data.contacts?.resumeUrl || "/resume.pdf",
+        beliefs: data.beliefs || [],
       });
+
+      setFootprintList(data.profileLinks || []);
+      setAchievementsList(data.achievements || []);
 
       const msgs = await adminGetMessages(key);
       setMessages(msgs || []);
@@ -236,50 +297,110 @@ export default function AdminPortalPage() {
     setTimeout(() => setActionStatus(""), 4500);
   };
 
-  // --- SKILLS HANDLERS ---
-  const handleAddSkill = async (e: React.FormEvent) => {
+  // --- TAB 1: HERO, BIO & BELIEFS SAVE ---
+  const handleSaveHeroBio = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newSkillName.trim()) return;
     try {
-      await adminAddSkill(newSkillCategory, newSkillName.trim(), adminKey);
-      triggerStatus(`Added skill "${newSkillName.trim()}" to ${newSkillCategory}!`);
-      setNewSkillName("");
-      loadLiveProfileData(adminKey);
-    } catch (err: any) {
-      triggerStatus(err.message || "Failed to add skill");
-    }
-  };
-
-  const handleSaveEditSkill = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!editingSkill || !editingSkill.newName.trim()) return;
-    try {
-      await adminUpdateSkill(
-        editingSkill.oldName,
-        editingSkill.newName.trim(),
-        editingSkill.category,
+      await adminUpdateProfile(
+        {
+          heroTitle: heroBioForm.heroTitle,
+          heroDescription: heroBioForm.heroDescription,
+          name: heroBioForm.name,
+          currentRole: heroBioForm.currentRole,
+          location: heroBioForm.location,
+          yearsOfExperience: heroBioForm.yearsOfExperience,
+          statusIndicator: heroBioForm.statusIndicator,
+          summary: heroBioForm.summary,
+          careerDirection: heroBioForm.careerDirection,
+          email: heroBioForm.email,
+          linkedin: heroBioForm.linkedin,
+          github: heroBioForm.github,
+          resumeUrl: heroBioForm.resumeUrl,
+          beliefs: heroBioForm.beliefs,
+        },
         adminKey
       );
-      triggerStatus(`Renamed skill "${editingSkill.oldName}" to "${editingSkill.newName.trim()}"!`);
-      setEditingSkill(null);
+      triggerStatus("Hero, Bio, Philosophy & Contacts updated live on website!");
       loadLiveProfileData(adminKey);
     } catch (err: any) {
-      triggerStatus(err.message || "Failed to update skill");
+      triggerStatus(err.message || "Failed to update profile");
     }
   };
 
-  const handleDeleteSkill = async (skillName: string) => {
-    if (!confirm(`Delete skill "${skillName}"?`)) return;
+  // --- TAB 2: FOOTPRINT & SOCIAL HANDLERS ---
+  const handleAddFootprint = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newFootprint.name.trim() || !newFootprint.url.trim()) return;
+
+    const autoId =
+      newFootprint.id.trim() ||
+      newFootprint.name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+
+    const updatedList = [
+      ...footprintList,
+      {
+        ...newFootprint,
+        id: autoId,
+      },
+    ];
+
     try {
-      await adminDeleteSkill(skillName, adminKey);
-      triggerStatus(`Deleted skill "${skillName}"`);
+      await adminUpdateProfile({ profileLinks: updatedList }, adminKey);
+      setFootprintList(updatedList);
+      triggerStatus(`Added "${newFootprint.name}" to Engineering Footprint!`);
+      setNewFootprint({
+        id: "",
+        name: "",
+        handle: "",
+        url: "",
+        category: "Problem Solving",
+        badgeText: "",
+        imageUrl: "",
+      });
       loadLiveProfileData(adminKey);
     } catch (err: any) {
-      triggerStatus(err.message || "Failed to delete skill");
+      triggerStatus(err.message || "Failed to add footprint link");
     }
   };
 
-  // --- PROJECTS HANDLERS ---
+  const handleStartEditFootprint = (item: EngineeringProfileLink) => {
+    setEditingFootprintId(item.id);
+    setEditFootprintForm({ ...item });
+  };
+
+  const handleSaveEditFootprint = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingFootprintId) return;
+
+    const updatedList = footprintList.map((item) =>
+      item.id === editingFootprintId ? editFootprintForm : item
+    );
+
+    try {
+      await adminUpdateProfile({ profileLinks: updatedList }, adminKey);
+      setFootprintList(updatedList);
+      setEditingFootprintId(null);
+      triggerStatus(`Updated platform "${editFootprintForm.name}"!`);
+      loadLiveProfileData(adminKey);
+    } catch (err: any) {
+      triggerStatus(err.message || "Failed to update footprint link");
+    }
+  };
+
+  const handleDeleteFootprint = async (id: string, name: string) => {
+    if (!confirm(`Delete "${name}" from Engineering Footprint?`)) return;
+    const updatedList = footprintList.filter((item) => item.id !== id);
+    try {
+      await adminUpdateProfile({ profileLinks: updatedList }, adminKey);
+      setFootprintList(updatedList);
+      triggerStatus(`Removed "${name}" from Engineering Footprint`);
+      loadLiveProfileData(adminKey);
+    } catch (err: any) {
+      triggerStatus(err.message || "Failed to remove link");
+    }
+  };
+
+  // --- TAB 3: PROJECTS HANDLERS ---
   const handleAddProject = async (e: React.FormEvent) => {
     e.preventDefault();
     const slug = newProject.slug || newProject.title.toLowerCase().replace(/[^a-z0-9]+/g, "-");
@@ -381,7 +502,7 @@ export default function AdminPortalPage() {
         },
         adminKey
       );
-      triggerStatus(`Successfully updated project "${editProjectForm.title}"!`);
+      triggerStatus(`Updated project "${editProjectForm.title}"!`);
       setEditingProjectId(null);
       loadLiveProfileData(adminKey);
     } catch (err: any) {
@@ -394,7 +515,7 @@ export default function AdminPortalPage() {
     setUploadingProjectId(projectId);
     try {
       const res = await adminUploadProjectImage(projectId, file, adminKey);
-      triggerStatus(`Screenshot successfully uploaded for project! (${res.filename})`);
+      triggerStatus(`Screenshot uploaded! (${res.filename})`);
       await loadLiveProfileData(adminKey);
     } catch (err: any) {
       triggerStatus(err.message || "Failed to upload image");
@@ -414,7 +535,50 @@ export default function AdminPortalPage() {
     }
   };
 
-  // --- EXPERIENCE HANDLERS ---
+  // --- TAB 4: SKILLS HANDLERS ---
+  const handleAddSkill = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newSkillName.trim()) return;
+    try {
+      await adminAddSkill(newSkillCategory, newSkillName.trim(), adminKey);
+      triggerStatus(`Added skill "${newSkillName.trim()}"!`);
+      setNewSkillName("");
+      loadLiveProfileData(adminKey);
+    } catch (err: any) {
+      triggerStatus(err.message || "Failed to add skill");
+    }
+  };
+
+  const handleSaveEditSkill = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingSkill || !editingSkill.newName.trim()) return;
+    try {
+      await adminUpdateSkill(
+        editingSkill.oldName,
+        editingSkill.newName.trim(),
+        editingSkill.category,
+        adminKey
+      );
+      triggerStatus(`Renamed skill "${editingSkill.oldName}" to "${editingSkill.newName.trim()}"!`);
+      setEditingSkill(null);
+      loadLiveProfileData(adminKey);
+    } catch (err: any) {
+      triggerStatus(err.message || "Failed to update skill");
+    }
+  };
+
+  const handleDeleteSkill = async (skillName: string) => {
+    if (!confirm(`Delete skill "${skillName}"?`)) return;
+    try {
+      await adminDeleteSkill(skillName, adminKey);
+      triggerStatus(`Deleted skill "${skillName}"`);
+      loadLiveProfileData(adminKey);
+    } catch (err: any) {
+      triggerStatus(err.message || "Failed to delete skill");
+    }
+  };
+
+  // --- TAB 5: EXPERIENCE HANDLERS ---
   const handleAddExperience = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newExp.company.trim() || !newExp.role.trim()) return;
@@ -485,7 +649,7 @@ export default function AdminPortalPage() {
         },
         adminKey
       );
-      triggerStatus(`Successfully updated "${editExpForm.role} at ${editExpForm.company}"!`);
+      triggerStatus(`Updated "${editExpForm.role} at ${editExpForm.company}"!`);
       setEditingExpId(null);
       loadLiveProfileData(adminKey);
     } catch (err: any) {
@@ -497,7 +661,7 @@ export default function AdminPortalPage() {
     if (!confirm(`Delete experience record for ${company}?`)) return;
     try {
       await adminDeleteExperience(id, adminKey);
-      triggerStatus(`Deleted experience record for ${company}`);
+      triggerStatus(`Deleted experience for ${company}`);
       loadLiveProfileData(adminKey);
     } catch (err: any) {
       triggerStatus(err.message || "Failed to delete experience");
@@ -518,7 +682,61 @@ export default function AdminPortalPage() {
     }
   };
 
-  // --- CERTIFICATION HANDLERS ---
+  // --- TAB 6: CERTIFICATIONS & AWARDS HANDLERS ---
+  const handleAddAchievement = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newAchievement.title.trim()) return;
+
+    const updated = [...achievementsList, newAchievement];
+    try {
+      await adminUpdateProfile({ achievements: updated }, adminKey);
+      setAchievementsList(updated);
+      triggerStatus(`Added Award/Honor "${newAchievement.title}"!`);
+      setNewAchievement({
+        title: "",
+        rank: "",
+        description: "",
+        verificationUrl: "",
+        imageUrl: "",
+      });
+      loadLiveProfileData(adminKey);
+    } catch (err: any) {
+      triggerStatus(err.message || "Failed to add award");
+    }
+  };
+
+  const handleSaveEditAchievement = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (editingAchievementIdx === null) return;
+
+    const updated = achievementsList.map((item, idx) =>
+      idx === editingAchievementIdx ? editAchievementForm : item
+    );
+
+    try {
+      await adminUpdateProfile({ achievements: updated }, adminKey);
+      setAchievementsList(updated);
+      setEditingAchievementIdx(null);
+      triggerStatus(`Updated "${editAchievementForm.title}"!`);
+      loadLiveProfileData(adminKey);
+    } catch (err: any) {
+      triggerStatus(err.message || "Failed to update award");
+    }
+  };
+
+  const handleDeleteAchievement = async (idx: number, title: string) => {
+    if (!confirm(`Delete award "${title}"?`)) return;
+    const updated = achievementsList.filter((_, i) => i !== idx);
+    try {
+      await adminUpdateProfile({ achievements: updated }, adminKey);
+      setAchievementsList(updated);
+      triggerStatus(`Deleted award "${title}"`);
+      loadLiveProfileData(adminKey);
+    } catch (err: any) {
+      triggerStatus(err.message || "Failed to delete award");
+    }
+  };
+
   const handleAddCertification = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newCert.name.trim() || !newCert.verificationUrl.trim()) return;
@@ -534,6 +752,7 @@ export default function AdminPortalPage() {
           verificationUrl: newCert.verificationUrl.trim(),
           status: newCert.status,
           badge: newCert.badge,
+          imageUrl: newCert.imageUrl.trim() || undefined,
         },
         adminKey
       );
@@ -547,6 +766,7 @@ export default function AdminPortalPage() {
         verificationUrl: "",
         status: "Active",
         badge: "GCP",
+        imageUrl: "",
       });
       loadLiveProfileData(adminKey);
     } catch (err: any) {
@@ -564,6 +784,7 @@ export default function AdminPortalPage() {
       verificationUrl: c.verificationUrl,
       status: c.status || "Active",
       badge: c.badge || "GCP",
+      imageUrl: c.imageUrl || "",
     });
   };
 
@@ -588,18 +809,6 @@ export default function AdminPortalPage() {
       loadLiveProfileData(adminKey);
     } catch (err: any) {
       triggerStatus(err.message || "Failed to delete certification");
-    }
-  };
-
-  // --- PROFILE UPDATE HANDLER ---
-  const handleUpdateProfile = async (e: React.FormEvent) => {
-    e.preventDefault();
-    try {
-      await adminUpdateProfile(profileForm, adminKey);
-      triggerStatus("Profile information updated successfully!");
-      loadLiveProfileData(adminKey);
-    } catch (err: any) {
-      triggerStatus(err.message || "Failed to update profile");
     }
   };
 
@@ -637,7 +846,7 @@ export default function AdminPortalPage() {
             </div>
             <h1 className="text-xl font-bold font-mono">PORTAL ACCESS</h1>
             <p className="text-xs text-[#999E97]">
-              Enter the admin secret key to manage and edit skills, projects, experience, and live profile content.
+              Enter the admin secret key to edit all content, links, images, and live data.
             </p>
           </div>
 
@@ -671,7 +880,7 @@ export default function AdminPortalPage() {
             <button
               type="submit"
               disabled={authLoading || !adminKey.trim()}
-              className="w-full py-2.5 px-4 rounded-lg bg-[#B8F36B] text-[#101110] font-medium text-sm flex items-center justify-center space-x-2 hover:brightness-105 disabled:opacity-50 transition-all font-semibold"
+              className="w-full py-2.5 px-4 rounded-lg bg-[#B8F36B] text-[#101110] font-bold text-sm flex items-center justify-center space-x-2 hover:brightness-105 disabled:opacity-50 transition-all"
             >
               {authLoading ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
@@ -716,11 +925,11 @@ export default function AdminPortalPage() {
               <div className="flex items-center space-x-2">
                 <span className="font-mono text-sm font-bold text-[#F2F2EC]">MANAGEMENT PORTAL</span>
                 <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-[#B8F36B]/20 text-[#B8F36B] border border-[#B8F36B]/30 font-bold">
-                  ADMIN AUTHENTICATED
+                  MASTER CMS ACTIVE
                 </span>
               </div>
               <p className="text-[11px] text-[#999E97]">
-                Full CRUD control over skills, products, roles, credentials, and live bio.
+                Complete editorial power over every word, heading, link, photo, and section.
               </p>
             </div>
           </div>
@@ -762,11 +971,12 @@ export default function AdminPortalPage() {
         {/* Dashboard Tabs */}
         <div className="flex border-b border-[#292D28] space-x-2 mb-8 overflow-x-auto pb-1">
           {[
-            { id: "skills", label: "Skills & Tech Stack", icon: Cpu },
+            { id: "hero_bio", label: "Hero, Bio & Philosophy", icon: User },
+            { id: "footprint", label: "Engineering Footprint & Links", icon: Compass },
             { id: "projects", label: "Projects & Architecture", icon: Layers },
+            { id: "skills", label: "Skills & Tech Stack", icon: Cpu },
             { id: "experience", label: "Experience & Roles", icon: Briefcase },
             { id: "certifications", label: "Certifications & Awards", icon: Award },
-            { id: "profile", label: "Profile & Socials", icon: User },
             { id: "messages", label: `Inbox (${messages.length})`, icon: Mail },
           ].map((tab) => {
             const Icon = tab.icon;
@@ -789,197 +999,680 @@ export default function AdminPortalPage() {
         </div>
 
         {/* ============================================================== */}
-        {/* TAB 1: SKILLS MANAGEMENT & EDITING */}
+        {/* TAB 1: HERO, BIO, PHILOSOPHY & CONTACTS */}
         {/* ============================================================== */}
-        {activeTab === "skills" && (
+        {activeTab === "hero_bio" && (
+          <form onSubmit={handleSaveHeroBio} className="space-y-8">
+            {/* 1.1 Hero Section Text */}
+            <div className="p-6 rounded-xl bg-[#181A18] border border-[#292D28] space-y-4">
+              <div className="flex items-center justify-between pb-2 border-b border-[#292D28]">
+                <h2 className="text-sm font-mono uppercase font-semibold text-[#F2F2EC] flex items-center gap-2">
+                  <Sparkles className="w-4 h-4 text-[#B8F36B]" />
+                  <span>Hero Section Headline &amp; Tagline</span>
+                </h2>
+                <span className="text-[11px] font-mono text-[#9CA3AF]">
+                  Top of Homepage
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-1">
+                  <label className="text-[11px] font-mono uppercase text-[#999E97]">
+                    Hero Main Headline (Periods separate line breaks)
+                  </label>
+                  <input
+                    type="text"
+                    value={heroBioForm.heroTitle}
+                    onChange={(e) =>
+                      setHeroBioForm({ ...heroBioForm, heroTitle: e.target.value })
+                    }
+                    className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
+                  />
+                  <span className="text-[10px] text-[#6B7280]">
+                    Example: Thinking. Building. Delivering.
+                  </span>
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-[11px] font-mono uppercase text-[#999E97]">
+                    Status Indicator Badge
+                  </label>
+                  <input
+                    type="text"
+                    value={heroBioForm.statusIndicator}
+                    onChange={(e) =>
+                      setHeroBioForm({ ...heroBioForm, statusIndicator: e.target.value })
+                    }
+                    className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
+                  />
+                  <span className="text-[10px] text-[#6B7280]">
+                    Shown next to brand in header (e.g. &quot;Online&quot;)
+                  </span>
+                </div>
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-[11px] font-mono uppercase text-[#999E97]">
+                  Hero Subtitle / Value Proposition
+                </label>
+                <textarea
+                  rows={2}
+                  value={heroBioForm.heroDescription}
+                  onChange={(e) =>
+                    setHeroBioForm({ ...heroBioForm, heroDescription: e.target.value })
+                  }
+                  className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div className="space-y-1">
+                  <label className="text-[11px] font-mono uppercase text-[#999E97]">
+                    Current Role Tagline
+                  </label>
+                  <input
+                    type="text"
+                    value={heroBioForm.currentRole}
+                    onChange={(e) =>
+                      setHeroBioForm({ ...heroBioForm, currentRole: e.target.value })
+                    }
+                    className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-[11px] font-mono uppercase text-[#999E97]">
+                    Location
+                  </label>
+                  <input
+                    type="text"
+                    value={heroBioForm.location}
+                    onChange={(e) =>
+                      setHeroBioForm({ ...heroBioForm, location: e.target.value })
+                    }
+                    className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-[11px] font-mono uppercase text-[#999E97]">
+                    Years of Experience
+                  </label>
+                  <input
+                    type="text"
+                    value={heroBioForm.yearsOfExperience}
+                    onChange={(e) =>
+                      setHeroBioForm({ ...heroBioForm, yearsOfExperience: e.target.value })
+                    }
+                    className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* 1.2 Bio & Career Direction */}
+            <div className="p-6 rounded-xl bg-[#181A18] border border-[#292D28] space-y-4">
+              <div className="flex items-center justify-between pb-2 border-b border-[#292D28]">
+                <h2 className="text-sm font-mono uppercase font-semibold text-[#F2F2EC] flex items-center gap-2">
+                  <User className="w-4 h-4 text-[#B8F36B]" />
+                  <span>Section 01: About Me &amp; Executive Summary</span>
+                </h2>
+                <span className="text-[11px] font-mono text-[#9CA3AF]">
+                  Editable Bio Card
+                </span>
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-[11px] font-mono uppercase text-[#999E97]">
+                  Executive Summary (Main Paragraph)
+                </label>
+                <textarea
+                  rows={4}
+                  value={heroBioForm.summary}
+                  onChange={(e) =>
+                    setHeroBioForm({ ...heroBioForm, summary: e.target.value })
+                  }
+                  className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-[11px] font-mono uppercase text-[#999E97]">
+                  Career Trajectory &amp; Direction
+                </label>
+                <textarea
+                  rows={2}
+                  value={heroBioForm.careerDirection}
+                  onChange={(e) =>
+                    setHeroBioForm({ ...heroBioForm, careerDirection: e.target.value })
+                  }
+                  className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
+                />
+              </div>
+            </div>
+
+            {/* 1.3 Philosophy / Beliefs */}
+            <div className="p-6 rounded-xl bg-[#181A18] border border-[#292D28] space-y-4">
+              <div className="flex items-center justify-between pb-2 border-b border-[#292D28]">
+                <h2 className="text-sm font-mono uppercase font-semibold text-[#F2F2EC] flex items-center gap-2">
+                  <BookOpen className="w-4 h-4 text-[#B8F36B]" />
+                  <span>Engineering Philosophy &amp; Core Beliefs</span>
+                </h2>
+                <span className="text-[11px] font-mono text-[#9CA3AF]">
+                  What I Believe In
+                </span>
+              </div>
+
+              <div className="space-y-4">
+                {heroBioForm.beliefs.map((b, i) => (
+                  <div
+                    key={i}
+                    className="p-4 rounded-lg bg-[#101110] border border-[#262A26] space-y-2"
+                  >
+                    <div className="flex items-center space-x-3">
+                      <span className="font-mono text-xs font-bold text-[#B8F36B]">
+                        {b.number}
+                      </span>
+                      <input
+                        type="text"
+                        value={b.title}
+                        onChange={(e) => {
+                          const updated = [...heroBioForm.beliefs];
+                          updated[i].title = e.target.value;
+                          setHeroBioForm({ ...heroBioForm, beliefs: updated });
+                        }}
+                        placeholder="Belief Title"
+                        className="flex-1 px-3 py-1.5 rounded bg-[#181A18] border border-[#2B302B] text-xs font-bold text-[#F2F2EC]"
+                      />
+                    </div>
+                    <textarea
+                      rows={2}
+                      value={b.description}
+                      onChange={(e) => {
+                        const updated = [...heroBioForm.beliefs];
+                        updated[i].description = e.target.value;
+                        setHeroBioForm({ ...heroBioForm, beliefs: updated });
+                      }}
+                      placeholder="Belief Description"
+                      className="w-full px-3 py-1.5 rounded bg-[#181A18] border border-[#2B302B] text-xs text-[#D1D5DB]"
+                    />
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* 1.4 Direct Contacts & Notification Destination */}
+            <div className="p-6 rounded-xl bg-[#181A18] border border-[#292D28] space-y-4">
+              <div className="flex items-center justify-between pb-2 border-b border-[#292D28]">
+                <h2 className="text-sm font-mono uppercase font-semibold text-[#F2F2EC] flex items-center gap-2">
+                  <Mail className="w-4 h-4 text-[#B8F36B]" />
+                  <span>Contact Channels &amp; Email Notifications</span>
+                </h2>
+                <span className="text-[11px] font-mono text-[#B8F36B]">
+                  Direct Gmail Forwarding Enabled
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+                <div className="space-y-1">
+                  <label className="text-[11px] font-mono uppercase text-[#999E97]">
+                    Personal / Inquiry Email
+                  </label>
+                  <input
+                    type="email"
+                    value={heroBioForm.email}
+                    onChange={(e) =>
+                      setHeroBioForm({ ...heroBioForm, email: e.target.value })
+                    }
+                    className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-[11px] font-mono uppercase text-[#999E97]">
+                    LinkedIn URL
+                  </label>
+                  <input
+                    type="url"
+                    value={heroBioForm.linkedin}
+                    onChange={(e) =>
+                      setHeroBioForm({ ...heroBioForm, linkedin: e.target.value })
+                    }
+                    className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-[11px] font-mono uppercase text-[#999E97]">
+                    GitHub URL
+                  </label>
+                  <input
+                    type="url"
+                    value={heroBioForm.github}
+                    onChange={(e) =>
+                      setHeroBioForm({ ...heroBioForm, github: e.target.value })
+                    }
+                    className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-[11px] font-mono uppercase text-[#999E97]">
+                    Resume File Path
+                  </label>
+                  <input
+                    type="text"
+                    value={heroBioForm.resumeUrl}
+                    onChange={(e) =>
+                      setHeroBioForm({ ...heroBioForm, resumeUrl: e.target.value })
+                    }
+                    className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="flex justify-end pt-2">
+              <button
+                type="submit"
+                className="py-3 px-8 rounded-xl bg-[#B8F36B] text-[#101110] text-xs font-mono font-bold hover:brightness-105 transition-all flex items-center space-x-2 shadow-lg shadow-[#B8F36B]/20"
+              >
+                <Save className="w-4 h-4" />
+                <span>Save All Profile Changes Live</span>
+              </button>
+            </div>
+          </form>
+        )}
+
+        {/* ============================================================== */}
+        {/* TAB 2: ENGINEERING FOOTPRINT & SOCIAL MEDIA CHANNELS */}
+        {/* ============================================================== */}
+        {activeTab === "footprint" && (
           <div className="space-y-8">
-            {/* Add Skill Form */}
+            {/* Create Footprint Link Form */}
             <form
-              onSubmit={handleAddSkill}
+              onSubmit={handleAddFootprint}
               className="p-6 rounded-xl bg-[#181A18] border border-[#292D28] space-y-4"
             >
               <h2 className="text-sm font-mono uppercase font-semibold text-[#F2F2EC] flex items-center space-x-2">
                 <Plus className="w-4 h-4 text-[#B8F36B]" />
-                <span>Add New Skill to Tech Stack</span>
+                <span>Add Platform to Engineering Footprint</span>
               </h2>
 
-              <div className="grid grid-cols-1 sm:grid-cols-12 gap-4">
-                <div className="sm:col-span-5 space-y-1">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div className="space-y-1">
+                  <label className="text-[11px] font-mono uppercase text-[#999E97]">
+                    Platform Name *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. LeetCode, Codeforces, YouTube"
+                    value={newFootprint.name}
+                    onChange={(e) =>
+                      setNewFootprint({ ...newFootprint, name: e.target.value })
+                    }
+                    className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-[11px] font-mono uppercase text-[#999E97]">
+                    Handle / Username *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. @rushikeshkothawade"
+                    value={newFootprint.handle}
+                    onChange={(e) =>
+                      setNewFootprint({ ...newFootprint, handle: e.target.value })
+                    }
+                    className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
+                  />
+                </div>
+
+                <div className="space-y-1">
                   <label className="text-[11px] font-mono uppercase text-[#999E97]">
                     Category
                   </label>
-                  <select
-                    value={newSkillCategory}
-                    onChange={(e) => setNewSkillCategory(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:outline-none focus:border-[#B8F36B]"
-                  >
-                    <option value="AI & Machine Learning">AI & Machine Learning</option>
-                    <option value="Programming">Programming</option>
-                    <option value="Backend & Engineering">Backend & Engineering</option>
-                    <option value="Cloud, MLOps & Infrastructure">Cloud, MLOps & Infrastructure</option>
-                    <option value="Data & Analytics">Data & Analytics</option>
-                    <option value="Architectural Paradigms">Architectural Paradigms</option>
-                  </select>
-                </div>
-
-                <div className="sm:col-span-7 space-y-1">
-                  <label className="text-[11px] font-mono uppercase text-[#999E97]">
-                    Skill or Framework Name
-                  </label>
-                  <div className="flex space-x-2">
-                    <input
-                      type="text"
-                      placeholder="e.g. LangGraph, vLLM, DeepSeek, Triton"
-                      value={newSkillName}
-                      onChange={(e) => setNewSkillName(e.target.value)}
-                      className="flex-1 px-3.5 py-2.5 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:outline-none focus:border-[#B8F36B]"
-                    />
-                    <button
-                      type="submit"
-                      disabled={!newSkillName.trim()}
-                      className="px-5 py-2.5 rounded-lg bg-[#B8F36B] text-[#101110] text-xs font-mono font-medium hover:brightness-105 disabled:opacity-50 transition-all font-semibold"
-                    >
-                      Add Skill
-                    </button>
-                  </div>
+                  <input
+                    type="text"
+                    placeholder="e.g. Problem Solving / Open Source"
+                    value={newFootprint.category}
+                    onChange={(e) =>
+                      setNewFootprint({ ...newFootprint, category: e.target.value })
+                    }
+                    className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
+                  />
                 </div>
               </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-1">
+                  <label className="text-[11px] font-mono uppercase text-[#999E97]">
+                    Direct Profile URL *
+                  </label>
+                  <input
+                    type="url"
+                    required
+                    placeholder="https://..."
+                    value={newFootprint.url}
+                    onChange={(e) =>
+                      setNewFootprint({ ...newFootprint, url: e.target.value })
+                    }
+                    className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-[11px] font-mono uppercase text-[#999E97]">
+                    Badge Highlight Text
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. DSA & Algorithms / 500+ Solved"
+                    value={newFootprint.badgeText}
+                    onChange={(e) =>
+                      setNewFootprint({ ...newFootprint, badgeText: e.target.value })
+                    }
+                    className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
+                <div className="space-y-1">
+                  <label className="text-[11px] font-mono uppercase text-[#999E97]">
+                    Custom Icon / Logo Image URL (optional)
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="/uploads/my-icon.png or https://..."
+                    value={newFootprint.imageUrl}
+                    onChange={(e) =>
+                      setNewFootprint({ ...newFootprint, imageUrl: e.target.value })
+                    }
+                    className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
+                  />
+                </div>
+
+                <div>
+                  <label className="cursor-pointer inline-flex items-center space-x-2 px-4 py-2 rounded-lg bg-[#101110] border border-dashed border-[#3A403A] hover:border-[#B8F36B] text-xs font-mono text-[#D1D5DB] hover:text-[#B8F36B] transition-all">
+                    <Upload className="w-3.5 h-3.5 text-[#B8F36B]" />
+                    <span>Upload Logo Image</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        if (file) {
+                          try {
+                            const res = await adminUploadFile(file, adminKey);
+                            setNewFootprint({ ...newFootprint, imageUrl: res.url });
+                            triggerStatus(`Uploaded logo (${res.filename})!`);
+                          } catch (err: any) {
+                            triggerStatus(err.message || "Failed to upload logo");
+                          }
+                        }
+                      }}
+                    />
+                  </label>
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                className="py-2.5 px-6 rounded-lg bg-[#B8F36B] text-[#101110] text-xs font-mono font-bold hover:brightness-105 transition-all flex items-center space-x-2"
+              >
+                <Plus className="w-4 h-4" />
+                <span>Save to Engineering Footprint</span>
+              </button>
             </form>
 
-            {/* Skill Edit Modal / Banner */}
-            {editingSkill && (
-              <form
-                onSubmit={handleSaveEditSkill}
-                className="p-5 rounded-xl bg-[#141614] border-2 border-[#B8F36B]/60 space-y-4 shadow-xl"
-              >
-                <div className="flex items-center justify-between">
-                  <h3 className="text-xs font-mono uppercase font-bold text-[#B8F36B] flex items-center gap-2">
-                    <Pencil className="w-4 h-4" />
-                    <span>Edit Skill: {editingSkill.oldName}</span>
-                  </h3>
-                  <button
-                    type="button"
-                    onClick={() => setEditingSkill(null)}
-                    className="text-[#999E97] hover:text-[#F2F2EC]"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
+            {/* Existing Footprint Cards */}
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <div className="text-xs font-mono uppercase tracking-wider text-[#999E97] font-semibold">
+                  Active Verified Platforms ({footprintList.length})
                 </div>
+                <span className="text-[11px] font-mono text-[#9CA3AF]">
+                  Displayed in Section 02 on Homepage
+                </span>
+              </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="space-y-1">
-                    <label className="text-[11px] font-mono uppercase text-[#999E97]">
-                      New Skill Name
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      value={editingSkill.newName}
-                      onChange={(e) => setEditingSkill({ ...editingSkill, newName: e.target.value })}
-                      className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
-                    />
-                  </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {footprintList.map((item) => {
+                  const isEditing = editingFootprintId === item.id;
 
-                  <div className="space-y-1">
-                    <label className="text-[11px] font-mono uppercase text-[#999E97]">
-                      Category
-                    </label>
-                    <select
-                      value={editingSkill.category}
-                      onChange={(e) => setEditingSkill({ ...editingSkill, category: e.target.value })}
-                      className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
+                  return (
+                    <div
+                      key={item.id}
+                      className={`rounded-xl border transition-all ${
+                        isEditing
+                          ? "bg-[#141614] border-2 border-[#B8F36B]/60 p-5 space-y-4"
+                          : "bg-[#181A18] border-[#292D28] hover:border-[#3A403A] p-4 flex items-center justify-between"
+                      }`}
                     >
-                      <option value="AI & Machine Learning">AI & Machine Learning</option>
-                      <option value="Programming">Programming</option>
-                      <option value="Backend & Engineering">Backend & Engineering</option>
-                      <option value="Cloud, MLOps & Infrastructure">Cloud, MLOps & Infrastructure</option>
-                      <option value="Data & Analytics">Data & Analytics</option>
-                      <option value="Architectural Paradigms">Architectural Paradigms</option>
-                    </select>
-                  </div>
-                </div>
+                      {!isEditing ? (
+                        <>
+                          <div className="flex items-center space-x-3 flex-1 min-w-0">
+                            <div className="w-10 h-10 rounded-lg bg-[#101110] border border-[#2B302B] flex items-center justify-center p-1.5 shrink-0 overflow-hidden">
+                              {item.imageUrl ? (
+                                <img
+                                  src={item.imageUrl}
+                                  alt={item.name}
+                                  className="w-full h-full object-contain"
+                                />
+                              ) : (
+                                <span className="font-mono text-xs font-bold text-[#B8F36B]">
+                                  {item.name.slice(0, 2).toUpperCase()}
+                                </span>
+                              )}
+                            </div>
 
-                <div className="flex justify-end space-x-2 pt-2">
-                  <button
-                    type="button"
-                    onClick={() => setEditingSkill(null)}
-                    className="px-4 py-2 rounded-lg bg-[#181A18] border border-[#292D28] text-xs font-mono text-[#D1D5DB] hover:text-[#F2F2EC]"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    className="px-5 py-2 rounded-lg bg-[#B8F36B] text-[#101110] text-xs font-mono font-bold hover:brightness-105"
-                  >
-                    Save Changes
-                  </button>
-                </div>
-              </form>
-            )}
+                            <div className="space-y-0.5 flex-1 min-w-0">
+                              <div className="flex items-center space-x-2">
+                                <span className="font-bold text-sm text-[#F2F2EC] truncate">
+                                  {item.name}
+                                </span>
+                                <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#101110] text-[#999E97]">
+                                  {item.category}
+                                </span>
+                              </div>
+                              <p className="text-xs font-mono text-[#B8F36B] truncate">
+                                {item.handle}
+                              </p>
+                              {item.badgeText && (
+                                <p className="text-[10px] text-[#9CA3AF] truncate">
+                                  {item.badgeText}
+                                </p>
+                              )}
+                            </div>
+                          </div>
 
-            {/* Existing Skills Grouped By Domain */}
-            {profile && profile.skills && (
-              <div className="space-y-6">
-                <div className="text-xs font-mono uppercase tracking-wider text-[#999E97] font-semibold flex items-center justify-between">
-                  <span>Current Live Stack by Domain</span>
-                  <span className="text-[11px] text-[#6B7280]">Click pencil to rename or × to remove</span>
-                </div>
+                          <div className="flex items-center space-x-2 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => handleStartEditFootprint(item)}
+                              className="p-1.5 rounded-lg bg-[#141614] border border-[#2B302B] hover:border-[#B8F36B] text-[#999E97] hover:text-[#B8F36B] transition-colors"
+                              title="Edit link"
+                            >
+                              <Pencil className="w-3.5 h-3.5" />
+                            </button>
 
-                {Object.entries(profile.skills).map(([category, list]) => (
-                  <div
-                    key={category}
-                    className="p-5 rounded-xl bg-[#181A18] border border-[#292D28] space-y-3"
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-mono uppercase font-bold text-[#B8F36B]">
-                        {category}
-                      </span>
-                      <span className="text-[11px] font-mono text-[#999E97]">
-                        {list.length} items
-                      </span>
-                    </div>
+                            <a
+                              href={item.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="p-1.5 rounded-lg bg-[#141614] border border-[#2B302B] hover:border-[#3A403A] text-[#999E97] hover:text-[#F2F2EC] transition-colors"
+                              title="Visit URL"
+                            >
+                              <ExternalLink className="w-3.5 h-3.5" />
+                            </a>
 
-                    <div className="flex flex-wrap gap-2">
-                      {list.map((s) => (
-                        <span
-                          key={s}
-                          className="inline-flex items-center space-x-2 px-3 py-1.5 rounded-lg bg-[#101110] border border-[#292D28] text-xs font-mono text-[#F2F2EC] hover:border-[#3A403A] transition-colors"
-                        >
-                          <span>{s}</span>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setEditingSkill({
-                                oldName: s,
-                                newName: s,
-                                category: category,
+                            <button
+                              onClick={() => handleDeleteFootprint(item.id, item.name)}
+                              className="p-1.5 rounded-lg text-[#999E97] hover:text-red-400 hover:bg-red-500/10 transition-colors"
+                              title="Delete link"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </>
+                      ) : (
+                        /* INLINE EDIT FOOTPRINT FORM */
+                        <form onSubmit={handleSaveEditFootprint} className="space-y-3 w-full">
+                          <div className="flex items-center justify-between pb-1 border-b border-[#292D28]">
+                            <span className="text-xs font-mono font-bold text-[#B8F36B] flex items-center gap-1.5">
+                              <Pencil className="w-3.5 h-3.5" />
+                              <span>Edit {item.name}</span>
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => setEditingFootprintId(null)}
+                              className="text-xs text-[#9CA3AF] hover:text-[#F2F2EC]"
+                            >
+                              <X className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+
+                          <div className="grid grid-cols-2 gap-2">
+                            <input
+                              type="text"
+                              required
+                              value={editFootprintForm.name}
+                              onChange={(e) =>
+                                setEditFootprintForm({
+                                  ...editFootprintForm,
+                                  name: e.target.value,
+                                })
+                              }
+                              placeholder="Name"
+                              className="px-3 py-1.5 rounded bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC]"
+                            />
+                            <input
+                              type="text"
+                              required
+                              value={editFootprintForm.handle}
+                              onChange={(e) =>
+                                setEditFootprintForm({
+                                  ...editFootprintForm,
+                                  handle: e.target.value,
+                                })
+                              }
+                              placeholder="Handle"
+                              className="px-3 py-1.5 rounded bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC]"
+                            />
+                          </div>
+
+                          <input
+                            type="url"
+                            required
+                            value={editFootprintForm.url}
+                            onChange={(e) =>
+                              setEditFootprintForm({
+                                ...editFootprintForm,
+                                url: e.target.value,
                               })
                             }
-                            className="text-[#999E97] hover:text-[#B8F36B] transition-colors"
-                            title={`Edit ${s}`}
-                          >
-                            <Pencil className="w-3 h-3" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleDeleteSkill(s)}
-                            className="text-[#999E97] hover:text-red-400 transition-colors"
-                            title={`Remove ${s}`}
-                          >
-                            <X className="w-3 h-3" />
-                          </button>
-                        </span>
-                      ))}
+                            placeholder="URL"
+                            className="w-full px-3 py-1.5 rounded bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC]"
+                          />
+
+                          <div className="grid grid-cols-2 gap-2">
+                            <input
+                              type="text"
+                              value={editFootprintForm.category}
+                              onChange={(e) =>
+                                setEditFootprintForm({
+                                  ...editFootprintForm,
+                                  category: e.target.value,
+                                })
+                              }
+                              placeholder="Category"
+                              className="px-3 py-1.5 rounded bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC]"
+                            />
+                            <input
+                              type="text"
+                              value={editFootprintForm.badgeText || ""}
+                              onChange={(e) =>
+                                setEditFootprintForm({
+                                  ...editFootprintForm,
+                                  badgeText: e.target.value,
+                                })
+                              }
+                              placeholder="Badge Text"
+                              className="px-3 py-1.5 rounded bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC]"
+                            />
+                          </div>
+
+                          <div className="flex items-center space-x-2">
+                            <input
+                              type="text"
+                              value={editFootprintForm.imageUrl || ""}
+                              onChange={(e) =>
+                                setEditFootprintForm({
+                                  ...editFootprintForm,
+                                  imageUrl: e.target.value,
+                                })
+                              }
+                              placeholder="Image / Icon URL"
+                              className="flex-1 px-3 py-1.5 rounded bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC]"
+                            />
+                            <label className="cursor-pointer px-3 py-1.5 rounded bg-[#181A18] border border-[#292D28] text-xs font-mono text-[#D1D5DB] hover:text-[#B8F36B] shrink-0">
+                              <Upload className="w-3.5 h-3.5" />
+                              <input
+                                type="file"
+                                accept="image/*"
+                                className="hidden"
+                                onChange={async (e) => {
+                                  const file = e.target.files?.[0];
+                                  if (file) {
+                                    try {
+                                      const res = await adminUploadFile(file, adminKey);
+                                      setEditFootprintForm({
+                                        ...editFootprintForm,
+                                        imageUrl: res.url,
+                                      });
+                                      triggerStatus(`Uploaded icon!`);
+                                    } catch (err: any) {
+                                      triggerStatus(err.message || "Failed to upload");
+                                    }
+                                  }
+                                }}
+                              />
+                            </label>
+                          </div>
+
+                          <div className="flex justify-end space-x-2 pt-1">
+                            <button
+                              type="button"
+                              onClick={() => setEditingFootprintId(null)}
+                              className="px-3 py-1.5 rounded bg-[#181A18] border border-[#292D28] text-xs font-mono text-[#D1D5DB]"
+                            >
+                              Cancel
+                            </button>
+                            <button
+                              type="submit"
+                              className="px-4 py-1.5 rounded bg-[#B8F36B] text-[#101110] text-xs font-mono font-bold"
+                            >
+                              Save
+                            </button>
+                          </div>
+                        </form>
+                      )}
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
-            )}
+            </div>
           </div>
         )}
 
         {/* ============================================================== */}
-        {/* TAB 2: PROJECTS MANAGEMENT & EDITING */}
+        {/* TAB 3: PROJECTS MANAGEMENT & EDITING */}
         {/* ============================================================== */}
         {activeTab === "projects" && (
           <div className="space-y-8">
@@ -1211,7 +1904,7 @@ export default function AdminPortalPage() {
               </button>
             </form>
 
-            {/* Existing Projects List with Full Edit Capability */}
+            {/* Existing Projects List */}
             {profile && profile.projects && (
               <div className="space-y-4">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
@@ -1238,12 +1931,9 @@ export default function AdminPortalPage() {
                             : "bg-[#181A18] border-[#292D28] hover:border-[#3A403A] p-5"
                         }`}
                       >
-                        {/* NORMAL ROW DISPLAY */}
                         {!isEditing ? (
                           <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-5">
-                            {/* Thumbnail & Info */}
                             <div className="flex items-start sm:items-center space-x-4 flex-1">
-                              {/* Image Thumbnail Frame */}
                               <div className="relative w-28 h-20 sm:w-36 sm:h-24 rounded-lg bg-[#0C0D0C] border border-[#262A26] overflow-hidden flex-shrink-0 group">
                                 <img
                                   src={activeImage}
@@ -1268,7 +1958,6 @@ export default function AdminPortalPage() {
                                 )}
                               </div>
 
-                              {/* Project Details */}
                               <div className="space-y-1.5 flex-1 min-w-0">
                                 <div className="flex flex-wrap items-center gap-2">
                                   <span className="font-bold text-base text-[#F2F2EC]">{proj.title}</span>
@@ -1285,9 +1974,7 @@ export default function AdminPortalPage() {
                               </div>
                             </div>
 
-                            {/* Action Buttons */}
                             <div className="flex items-center space-x-2.5 w-full md:w-auto justify-end border-t md:border-t-0 pt-3 md:pt-0 border-[#262A26]">
-                              {/* Edit Button */}
                               <button
                                 type="button"
                                 onClick={() => handleStartEditProject(proj)}
@@ -1297,7 +1984,6 @@ export default function AdminPortalPage() {
                                 <span>Edit Details</span>
                               </button>
 
-                              {/* Upload Screenshot Button */}
                               <label
                                 className={`cursor-pointer inline-flex items-center space-x-1.5 px-3 py-2 rounded-lg bg-[#141614] border border-[#2B302B] hover:border-[#B8F36B] text-xs font-mono font-medium text-[#F2F2EC] hover:text-[#B8F36B] transition-all shadow-sm ${
                                   isUploading ? "opacity-50 pointer-events-none" : ""
@@ -1341,7 +2027,7 @@ export default function AdminPortalPage() {
                             </div>
                           </div>
                         ) : (
-                          /* INLINE EDIT FORM */
+                          /* INLINE EDIT PROJECT FORM */
                           <form onSubmit={handleSaveEditProject} className="space-y-4">
                             <div className="flex items-center justify-between pb-2 border-b border-[#292D28]">
                               <span className="text-xs font-mono uppercase font-bold text-[#B8F36B] flex items-center gap-2">
@@ -1564,11 +2250,199 @@ export default function AdminPortalPage() {
         )}
 
         {/* ============================================================== */}
-        {/* TAB 3: EXPERIENCE & INTERNSHIPS MANAGEMENT & EDITING */}
+        {/* TAB 4: SKILLS & TECH STACK MANAGEMENT */}
+        {/* ============================================================== */}
+        {activeTab === "skills" && (
+          <div className="space-y-8">
+            <form
+              onSubmit={handleAddSkill}
+              className="p-6 rounded-xl bg-[#181A18] border border-[#292D28] space-y-4"
+            >
+              <h2 className="text-sm font-mono uppercase font-semibold text-[#F2F2EC] flex items-center space-x-2">
+                <Plus className="w-4 h-4 text-[#B8F36B]" />
+                <span>Add New Skill to Tech Stack</span>
+              </h2>
+
+              <div className="grid grid-cols-1 sm:grid-cols-12 gap-4">
+                <div className="sm:col-span-5 space-y-1">
+                  <label className="text-[11px] font-mono uppercase text-[#999E97]">
+                    Category
+                  </label>
+                  <select
+                    value={newSkillCategory}
+                    onChange={(e) => setNewSkillCategory(e.target.value)}
+                    className="w-full px-3.5 py-2.5 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:outline-none focus:border-[#B8F36B]"
+                  >
+                    <option value="AI & Machine Learning">AI & Machine Learning</option>
+                    <option value="Programming">Programming</option>
+                    <option value="Backend & Engineering">Backend & Engineering</option>
+                    <option value="Cloud, MLOps & Infrastructure">Cloud, MLOps & Infrastructure</option>
+                    <option value="Data & Analytics">Data & Analytics</option>
+                    <option value="Architectural Paradigms">Architectural Paradigms</option>
+                  </select>
+                </div>
+
+                <div className="sm:col-span-7 space-y-1">
+                  <label className="text-[11px] font-mono uppercase text-[#999E97]">
+                    Skill or Framework Name
+                  </label>
+                  <div className="flex space-x-2">
+                    <input
+                      type="text"
+                      placeholder="e.g. LangGraph, vLLM, DeepSeek, Triton"
+                      value={newSkillName}
+                      onChange={(e) => setNewSkillName(e.target.value)}
+                      className="flex-1 px-3.5 py-2.5 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:outline-none focus:border-[#B8F36B]"
+                    />
+                    <button
+                      type="submit"
+                      disabled={!newSkillName.trim()}
+                      className="px-5 py-2.5 rounded-lg bg-[#B8F36B] text-[#101110] text-xs font-mono font-bold hover:brightness-105 disabled:opacity-50 transition-all"
+                    >
+                      Add Skill
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </form>
+
+            {/* Skill Edit Modal / Banner */}
+            {editingSkill && (
+              <form
+                onSubmit={handleSaveEditSkill}
+                className="p-5 rounded-xl bg-[#141614] border-2 border-[#B8F36B]/60 space-y-4 shadow-xl"
+              >
+                <div className="flex items-center justify-between">
+                  <h3 className="text-xs font-mono uppercase font-bold text-[#B8F36B] flex items-center gap-2">
+                    <Pencil className="w-4 h-4" />
+                    <span>Edit Skill: {editingSkill.oldName}</span>
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={() => setEditingSkill(null)}
+                    className="text-[#999E97] hover:text-[#F2F2EC]"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-mono uppercase text-[#999E97]">
+                      New Skill Name
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={editingSkill.newName}
+                      onChange={(e) => setEditingSkill({ ...editingSkill, newName: e.target.value })}
+                      className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-mono uppercase text-[#999E97]">
+                      Category
+                    </label>
+                    <select
+                      value={editingSkill.category}
+                      onChange={(e) => setEditingSkill({ ...editingSkill, category: e.target.value })}
+                      className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
+                    >
+                      <option value="AI & Machine Learning">AI & Machine Learning</option>
+                      <option value="Programming">Programming</option>
+                      <option value="Backend & Engineering">Backend & Engineering</option>
+                      <option value="Cloud, MLOps & Infrastructure">Cloud, MLOps & Infrastructure</option>
+                      <option value="Data & Analytics">Data & Analytics</option>
+                      <option value="Architectural Paradigms">Architectural Paradigms</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div className="flex justify-end space-x-2 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setEditingSkill(null)}
+                    className="px-4 py-2 rounded-lg bg-[#181A18] border border-[#292D28] text-xs font-mono text-[#D1D5DB] hover:text-[#F2F2EC]"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-5 py-2 rounded-lg bg-[#B8F36B] text-[#101110] text-xs font-mono font-bold hover:brightness-105"
+                  >
+                    Save Changes
+                  </button>
+                </div>
+              </form>
+            )}
+
+            {/* Existing Skills Grouped By Domain */}
+            {profile && profile.skills && (
+              <div className="space-y-6">
+                <div className="text-xs font-mono uppercase tracking-wider text-[#999E97] font-semibold flex items-center justify-between">
+                  <span>Current Live Stack by Domain</span>
+                  <span className="text-[11px] text-[#6B7280]">Click pencil to rename or × to remove</span>
+                </div>
+
+                {Object.entries(profile.skills).map(([category, list]) => (
+                  <div
+                    key={category}
+                    className="p-5 rounded-xl bg-[#181A18] border border-[#292D28] space-y-3"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-mono uppercase font-bold text-[#B8F36B]">
+                        {category}
+                      </span>
+                      <span className="text-[11px] font-mono text-[#999E97]">
+                        {list.length} items
+                      </span>
+                    </div>
+
+                    <div className="flex flex-wrap gap-2">
+                      {list.map((s) => (
+                        <span
+                          key={s}
+                          className="inline-flex items-center space-x-2 px-3 py-1.5 rounded-lg bg-[#101110] border border-[#292D28] text-xs font-mono text-[#F2F2EC] hover:border-[#3A403A] transition-colors"
+                        >
+                          <span>{s}</span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setEditingSkill({
+                                oldName: s,
+                                newName: s,
+                                category: category,
+                              })
+                            }
+                            className="text-[#999E97] hover:text-[#B8F36B] transition-colors"
+                            title={`Edit ${s}`}
+                          >
+                            <Pencil className="w-3 h-3" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteSkill(s)}
+                            className="text-[#999E97] hover:text-red-400 transition-colors"
+                            title={`Remove ${s}`}
+                          >
+                            <X className="w-3 h-3" />
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ============================================================== */}
+        {/* TAB 5: EXPERIENCE & INTERNSHIPS */}
         {/* ============================================================== */}
         {activeTab === "experience" && (
           <div className="space-y-8">
-            {/* Create Experience Form */}
             <form
               onSubmit={handleAddExperience}
               className="p-6 rounded-xl bg-[#181A18] border border-[#292D28] space-y-4"
@@ -1740,7 +2614,6 @@ export default function AdminPortalPage() {
                         {!isEditing ? (
                           <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
                             <div className="flex items-center space-x-4 flex-1">
-                              {/* Company Logo / Emblem */}
                               <div className="w-12 h-12 rounded-xl bg-[#101110] border border-[#2B302B] flex items-center justify-center p-1.5 shrink-0 overflow-hidden relative group">
                                 {item.logoUrl ? (
                                   <img
@@ -1778,7 +2651,6 @@ export default function AdminPortalPage() {
                             </div>
 
                             <div className="flex items-center space-x-2.5 w-full md:w-auto justify-end border-t md:border-t-0 pt-3 md:pt-0 border-[#262A26]">
-                              {/* Edit Button */}
                               <button
                                 type="button"
                                 onClick={() => handleStartEditExperience(item)}
@@ -1788,7 +2660,6 @@ export default function AdminPortalPage() {
                                 <span>Edit</span>
                               </button>
 
-                              {/* Upload Logo Button */}
                               <label className="cursor-pointer inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg bg-[#141614] border border-[#2B302B] hover:border-[#B8F36B] text-xs font-mono text-[#E5E7EB] hover:text-[#B8F36B] transition-all">
                                 <Upload className="w-3.5 h-3.5 text-[#B8F36B]" />
                                 <span>{isUploading ? "Uploading..." : "Upload Logo"}</span>
@@ -1999,128 +2870,425 @@ export default function AdminPortalPage() {
         )}
 
         {/* ============================================================== */}
-        {/* TAB 4: CERTIFICATIONS & AWARDS MANAGEMENT & EDITING */}
+        {/* TAB 6: CERTIFICATIONS & AWARDS MANAGEMENT & EDITING */}
         {/* ============================================================== */}
         {activeTab === "certifications" && (
-          <div className="space-y-8">
-            {/* Add Certification Form */}
-            <form
-              onSubmit={handleAddCertification}
-              className="p-6 rounded-xl bg-[#181A18] border border-[#292D28] space-y-4"
-            >
-              <h2 className="text-sm font-mono uppercase font-semibold text-[#F2F2EC] flex items-center space-x-2">
-                <Plus className="w-4 h-4 text-[#B8F36B]" />
-                <span>Add Certification or Award</span>
-              </h2>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="space-y-1">
-                  <label className="text-[11px] font-mono uppercase text-[#999E97]">
-                    Certification / Award Name *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="e.g. Google Cloud Certified Professional Cloud Architect"
-                    value={newCert.name}
-                    onChange={(e) => setNewCert({ ...newCert, name: e.target.value })}
-                    className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
-                  />
-                </div>
-
-                <div className="space-y-1">
-                  <label className="text-[11px] font-mono uppercase text-[#999E97]">
-                    Issuer *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="e.g. Google Cloud / AWS / IEEE"
-                    value={newCert.issuer}
-                    onChange={(e) => setNewCert({ ...newCert, issuer: e.target.value })}
-                    className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
-                  />
+          <div className="space-y-12">
+            {/* 6.1 COMPETITIVE AWARDS & HONORS */}
+            <div className="space-y-6">
+              <div className="flex items-center justify-between pb-2 border-b border-[#292D28]">
+                <div>
+                  <h2 className="text-sm font-mono uppercase font-bold text-[#F2F2EC] flex items-center gap-2">
+                    <Award className="w-4 h-4 text-[#B8F36B]" />
+                    <span>Competitive Examinations &amp; Awards</span>
+                  </h2>
+                  <p className="text-[11px] text-[#999E97]">
+                    GATE AIR rank, hackathon wins, competitive exam milestones, and scorecards.
+                  </p>
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div className="space-y-1">
-                  <label className="text-[11px] font-mono uppercase text-[#999E97]">
-                    Issued Period
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="e.g. 2024 or Dec 2024"
-                    value={newCert.issued}
-                    onChange={(e) => setNewCert({ ...newCert, issued: e.target.value })}
-                    className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
-                  />
-                </div>
-
-                <div className="space-y-1">
-                  <label className="text-[11px] font-mono uppercase text-[#999E97]">
-                    Credential ID
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="e.g. GCP-PCA-99482"
-                    value={newCert.credentialId}
-                    onChange={(e) => setNewCert({ ...newCert, credentialId: e.target.value })}
-                    className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
-                  />
-                </div>
-
-                <div className="space-y-1">
-                  <label className="text-[11px] font-mono uppercase text-[#999E97]">
-                    Badge Tag
-                  </label>
-                  <select
-                    value={newCert.badge}
-                    onChange={(e) => setNewCert({ ...newCert, badge: e.target.value })}
-                    className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
-                  >
-                    <option value="GCP">GCP</option>
-                    <option value="AWS">AWS</option>
-                    <option value="Award">Award</option>
-                    <option value="Hackathon">Hackathon</option>
-                    <option value="GATE">GATE</option>
-                    <option value="Other">Other</option>
-                  </select>
-                </div>
-              </div>
-
-              <div className="space-y-1">
-                <label className="text-[11px] font-mono uppercase text-[#999E97]">
-                  Verification URL / Certificate Link *
-                </label>
-                <input
-                  type="url"
-                  required
-                  placeholder="https://google.accredible.com/... or https://..."
-                  value={newCert.verificationUrl}
-                  onChange={(e) => setNewCert({ ...newCert, verificationUrl: e.target.value })}
-                  className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
-                />
-              </div>
-
-              <button
-                type="submit"
-                className="py-2.5 px-6 rounded-lg bg-[#B8F36B] text-[#101110] text-xs font-mono font-bold hover:brightness-105 transition-all flex items-center space-x-2"
+              {/* Add Award Form */}
+              <form
+                onSubmit={handleAddAchievement}
+                className="p-6 rounded-xl bg-[#181A18] border border-[#292D28] space-y-4"
               >
-                <Plus className="w-4 h-4" />
-                <span>Save Certification</span>
-              </button>
-            </form>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-mono uppercase text-[#999E97]">
+                      Examination / Award Title *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="e.g. GATE 2024 Examination"
+                      value={newAchievement.title}
+                      onChange={(e) =>
+                        setNewAchievement({ ...newAchievement, title: e.target.value })
+                      }
+                      className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
+                    />
+                  </div>
 
-            {/* Existing Certifications List */}
-            {profile && profile.certifications && (
-              <div className="space-y-4">
-                <div className="text-xs font-mono uppercase tracking-wider text-[#999E97] font-semibold">
-                  Verified Certifications &amp; Honors ({profile.certifications.length})
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-mono uppercase text-[#999E97]">
+                      Rank / Score Highlight *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="e.g. AIR 3506 / Top 1% / Winner"
+                      value={newAchievement.rank}
+                      onChange={(e) =>
+                        setNewAchievement({ ...newAchievement, rank: e.target.value })
+                      }
+                      className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
+                    />
+                  </div>
                 </div>
 
-                <div className="grid grid-cols-1 gap-4">
-                  {profile.certifications.map((c) => {
+                <div className="space-y-1">
+                  <label className="text-[11px] font-mono uppercase text-[#999E97]">
+                    Milestone Description *
+                  </label>
+                  <textarea
+                    rows={2}
+                    required
+                    placeholder="Describe competitive percentile, candidate pool size, and significance..."
+                    value={newAchievement.description}
+                    onChange={(e) =>
+                      setNewAchievement({ ...newAchievement, description: e.target.value })
+                    }
+                    className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-mono uppercase text-[#999E97]">
+                      Scorecard / Certificate Photo URL
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="/certificates/gate-scorecard.png or https://..."
+                      value={newAchievement.imageUrl || ""}
+                      onChange={(e) =>
+                        setNewAchievement({ ...newAchievement, imageUrl: e.target.value })
+                      }
+                      className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="cursor-pointer inline-flex items-center space-x-2 px-4 py-2 rounded-lg bg-[#101110] border border-dashed border-[#3A403A] hover:border-[#B8F36B] text-xs font-mono text-[#D1D5DB] hover:text-[#B8F36B] transition-all">
+                      <Upload className="w-3.5 h-3.5 text-[#B8F36B]" />
+                      <span>Upload Scorecard Photo</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={async (e) => {
+                          const file = e.target.files?.[0];
+                          if (file) {
+                            try {
+                              const res = await adminUploadFile(file, adminKey);
+                              setNewAchievement({ ...newAchievement, imageUrl: res.url });
+                              triggerStatus(`Uploaded scorecard photo!`);
+                            } catch (err: any) {
+                              triggerStatus(err.message || "Failed to upload photo");
+                            }
+                          }
+                        }}
+                      />
+                    </label>
+                  </div>
+                </div>
+
+                <button
+                  type="submit"
+                  className="py-2.5 px-6 rounded-lg bg-[#B8F36B] text-[#101110] text-xs font-mono font-bold hover:brightness-105 transition-all flex items-center space-x-2"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>Save Award / Milestone</span>
+                </button>
+              </form>
+
+              {/* Existing Awards List */}
+              <div className="space-y-3">
+                {achievementsList.map((ach, idx) => {
+                  const isEditing = editingAchievementIdx === idx;
+
+                  return (
+                    <div
+                      key={idx}
+                      className={`rounded-xl border transition-all ${
+                        isEditing
+                          ? "bg-[#141614] border-2 border-[#B8F36B]/60 p-5 space-y-4"
+                          : "bg-[#181A18] border-[#292D28] hover:border-[#3A403A] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                      }`}
+                    >
+                      {!isEditing ? (
+                        <>
+                          <div className="space-y-1 flex-1">
+                            <div className="flex items-center space-x-3">
+                              <span className="font-bold text-base text-[#F2F2EC]">
+                                {ach.title}
+                              </span>
+                              <span className="font-mono text-xs px-2.5 py-0.5 rounded bg-[#101110] text-[#B8F36B] border border-[#262A26] font-bold">
+                                {ach.rank}
+                              </span>
+                            </div>
+                            <p className="text-xs text-[#999E97]">{ach.description}</p>
+                            {ach.imageUrl && (
+                              <p className="text-[11px] font-mono text-[#D1D5DB]">
+                                Photo: <span className="text-[#B8F36B]">{ach.imageUrl}</span>
+                              </p>
+                            )}
+                          </div>
+
+                          <div className="flex items-center space-x-2 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditingAchievementIdx(idx);
+                                setEditAchievementForm({ ...ach });
+                              }}
+                              className="p-1.5 rounded-lg bg-[#141614] border border-[#2B302B] hover:border-[#B8F36B] text-[#999E97] hover:text-[#B8F36B]"
+                              title="Edit Award"
+                            >
+                              <Pencil className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              onClick={() => handleDeleteAchievement(idx, ach.title)}
+                              className="p-1.5 rounded-lg text-[#999E97] hover:text-red-400 hover:bg-red-500/10"
+                              title="Delete Award"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </>
+                      ) : (
+                        /* INLINE EDIT AWARD FORM */
+                        <form onSubmit={handleSaveEditAchievement} className="space-y-3 w-full">
+                          <div className="flex items-center justify-between pb-1 border-b border-[#292D28]">
+                            <span className="text-xs font-mono font-bold text-[#B8F36B] flex items-center gap-1.5">
+                              <Pencil className="w-3.5 h-3.5" />
+                              <span>Edit {ach.title}</span>
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => setEditingAchievementIdx(null)}
+                              className="text-xs text-[#999E97] hover:text-[#F2F2EC]"
+                            >
+                              <X className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+
+                          <div className="grid grid-cols-2 gap-2">
+                            <input
+                              type="text"
+                              required
+                              value={editAchievementForm.title}
+                              onChange={(e) =>
+                                setEditAchievementForm({
+                                  ...editAchievementForm,
+                                  title: e.target.value,
+                                })
+                              }
+                              placeholder="Title"
+                              className="px-3 py-1.5 rounded bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC]"
+                            />
+                            <input
+                              type="text"
+                              required
+                              value={editAchievementForm.rank}
+                              onChange={(e) =>
+                                setEditAchievementForm({
+                                  ...editAchievementForm,
+                                  rank: e.target.value,
+                                })
+                              }
+                              placeholder="Rank / Score"
+                              className="px-3 py-1.5 rounded bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC]"
+                            />
+                          </div>
+
+                          <textarea
+                            rows={2}
+                            value={editAchievementForm.description}
+                            onChange={(e) =>
+                              setEditAchievementForm({
+                                ...editAchievementForm,
+                                description: e.target.value,
+                              })
+                            }
+                            placeholder="Description"
+                            className="w-full px-3 py-1.5 rounded bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC]"
+                          />
+
+                          <div className="flex items-center space-x-2">
+                            <input
+                              type="text"
+                              value={editAchievementForm.imageUrl || ""}
+                              onChange={(e) =>
+                                setEditAchievementForm({
+                                  ...editAchievementForm,
+                                  imageUrl: e.target.value,
+                                })
+                              }
+                              placeholder="Scorecard Photo URL"
+                              className="flex-1 px-3 py-1.5 rounded bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC]"
+                            />
+                            <label className="cursor-pointer px-3 py-1.5 rounded bg-[#181A18] border border-[#292D28] text-xs font-mono text-[#D1D5DB] hover:text-[#B8F36B] shrink-0">
+                              <Upload className="w-3.5 h-3.5" />
+                              <input
+                                type="file"
+                                accept="image/*"
+                                className="hidden"
+                                onChange={async (e) => {
+                                  const file = e.target.files?.[0];
+                                  if (file) {
+                                    try {
+                                      const res = await adminUploadFile(file, adminKey);
+                                      setEditAchievementForm({
+                                        ...editAchievementForm,
+                                        imageUrl: res.url,
+                                      });
+                                      triggerStatus(`Uploaded photo!`);
+                                    } catch (err: any) {
+                                      triggerStatus(err.message || "Failed to upload photo");
+                                    }
+                                  }
+                                }}
+                              />
+                            </label>
+                          </div>
+
+                          <div className="flex justify-end space-x-2 pt-1">
+                            <button
+                              type="button"
+                              onClick={() => setEditingAchievementIdx(null)}
+                              className="px-3 py-1.5 rounded bg-[#181A18] border border-[#292D28] text-xs font-mono text-[#D1D5DB]"
+                            >
+                              Cancel
+                            </button>
+                            <button
+                              type="submit"
+                              className="px-4 py-1.5 rounded bg-[#B8F36B] text-[#101110] text-xs font-mono font-bold"
+                            >
+                              Save
+                            </button>
+                          </div>
+                        </form>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* 6.2 CLOUD & PROFESSIONAL CERTIFICATIONS */}
+            <div className="space-y-6 pt-6 border-t border-[#292D28]">
+              <div className="flex items-center justify-between pb-2 border-b border-[#292D28]">
+                <div>
+                  <h2 className="text-sm font-mono uppercase font-bold text-[#F2F2EC] flex items-center gap-2">
+                    <ShieldCheck className="w-4 h-4 text-[#B8F36B]" />
+                    <span>Cloud &amp; Professional Certifications</span>
+                  </h2>
+                  <p className="text-[11px] text-[#999E97]">
+                    Google Cloud, AWS, and accredited engineering digital certificates.
+                  </p>
+                </div>
+              </div>
+
+              {/* Add Certification Form */}
+              <form
+                onSubmit={handleAddCertification}
+                className="p-6 rounded-xl bg-[#181A18] border border-[#292D28] space-y-4"
+              >
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-mono uppercase text-[#999E97]">
+                      Certification Name *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="e.g. Google Cloud Professional Machine Learning Engineer"
+                      value={newCert.name}
+                      onChange={(e) => setNewCert({ ...newCert, name: e.target.value })}
+                      className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-mono uppercase text-[#999E97]">
+                      Issuer *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="e.g. Google Cloud / AWS"
+                      value={newCert.issuer}
+                      onChange={(e) => setNewCert({ ...newCert, issuer: e.target.value })}
+                      className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-mono uppercase text-[#999E97]">
+                      Issued Period
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="e.g. 2024"
+                      value={newCert.issued}
+                      onChange={(e) => setNewCert({ ...newCert, issued: e.target.value })}
+                      className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-mono uppercase text-[#999E97]">
+                      Credential ID
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="e.g. GCP-PML-99482"
+                      value={newCert.credentialId}
+                      onChange={(e) => setNewCert({ ...newCert, credentialId: e.target.value })}
+                      className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-mono uppercase text-[#999E97]">
+                      Badge Tag
+                    </label>
+                    <select
+                      value={newCert.badge}
+                      onChange={(e) => setNewCert({ ...newCert, badge: e.target.value })}
+                      className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
+                    >
+                      <option value="GCP">GCP</option>
+                      <option value="AWS">AWS</option>
+                      <option value="Award">Award</option>
+                      <option value="Hackathon">Hackathon</option>
+                      <option value="Other">Other</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-[11px] font-mono uppercase text-[#999E97]">
+                    Verification URL / Certificate Link *
+                  </label>
+                  <input
+                    type="url"
+                    required
+                    placeholder="https://google.accredible.com/... or https://..."
+                    value={newCert.verificationUrl}
+                    onChange={(e) => setNewCert({ ...newCert, verificationUrl: e.target.value })}
+                    className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  className="py-2.5 px-6 rounded-lg bg-[#B8F36B] text-[#101110] text-xs font-mono font-bold hover:brightness-105 transition-all flex items-center space-x-2"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>Save Certification</span>
+                </button>
+              </form>
+
+              {/* Existing Certifications List */}
+              <div className="grid grid-cols-1 gap-4">
+                {profile &&
+                  profile.certifications &&
+                  profile.certifications.map((c) => {
                     const isEditing = editingCertId === c.id;
 
                     return (
@@ -2247,7 +3415,10 @@ export default function AdminPortalPage() {
                                   type="text"
                                   value={editCertForm.credentialId}
                                   onChange={(e) =>
-                                    setEditCertForm({ ...editCertForm, credentialId: e.target.value })
+                                    setEditCertForm({
+                                      ...editCertForm,
+                                      credentialId: e.target.value,
+                                    })
                                   }
                                   className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
                                 />
@@ -2268,7 +3439,6 @@ export default function AdminPortalPage() {
                                   <option value="AWS">AWS</option>
                                   <option value="Award">Award</option>
                                   <option value="Hackathon">Hackathon</option>
-                                  <option value="GATE">GATE</option>
                                   <option value="Other">Other</option>
                                 </select>
                               </div>
@@ -2313,201 +3483,37 @@ export default function AdminPortalPage() {
                       </div>
                     );
                   })}
-                </div>
               </div>
-            )}
+            </div>
           </div>
         )}
 
         {/* ============================================================== */}
-        {/* TAB 5: PROFILE METADATA & EDITING */}
+        {/* TAB 7: INBOX & EMAIL NOTIFICATIONS */}
         {/* ============================================================== */}
-        {activeTab === "profile" && (
-          <form
-            onSubmit={handleUpdateProfile}
-            className="p-6 rounded-xl bg-[#181A18] border border-[#292D28] space-y-5"
-          >
-            <div className="flex items-center justify-between">
-              <h2 className="text-sm font-mono uppercase font-semibold text-[#F2F2EC]">
-                Update Profile Information &amp; Bio
-              </h2>
-              <span className="text-[11px] font-mono text-[#B8F36B]">
-                Changes sync live to homepage &amp; RAG
+        {activeTab === "messages" && (
+          <div className="space-y-6">
+            {/* Direct Email Delivery Status Banner */}
+            <div className="p-5 rounded-xl bg-[#141614] border border-[#B8F36B]/40 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+              <div className="flex items-center space-x-3">
+                <div className="p-2.5 rounded-lg bg-[#B8F36B]/20 text-[#B8F36B]">
+                  <Mail className="w-5 h-5" />
+                </div>
+                <div>
+                  <span className="font-bold text-sm text-[#F2F2EC] block">
+                    Direct Email Notifications
+                  </span>
+                  <p className="text-xs text-[#999E97]">
+                    Inquiries submitted on your contact form are saved in this inbox AND forwarded directly to your email:{" "}
+                    <strong className="text-[#B8F36B]">{heroBioForm.email}</strong>.
+                  </p>
+                </div>
+              </div>
+              <span className="text-[11px] font-mono px-3 py-1 rounded-full bg-[#181A18] text-[#B8F36B] border border-[#2B302B] shrink-0 font-bold">
+                ACTIVE DISPATCH
               </span>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div className="space-y-1">
-                <label className="text-[11px] font-mono uppercase text-[#999E97]">
-                  Full Name
-                </label>
-                <input
-                  type="text"
-                  value={profileForm.name}
-                  onChange={(e) => setProfileForm({ ...profileForm, name: e.target.value })}
-                  className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
-                />
-              </div>
-
-              <div className="space-y-1">
-                <label className="text-[11px] font-mono uppercase text-[#999E97]">
-                  Current Title / Role
-                </label>
-                <input
-                  type="text"
-                  value={profileForm.currentRole}
-                  onChange={(e) =>
-                    setProfileForm({ ...profileForm, currentRole: e.target.value })
-                  }
-                  className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
-                />
-              </div>
-
-              <div className="space-y-1">
-                <label className="text-[11px] font-mono uppercase text-[#999E97]">
-                  Status Indicator Badge
-                </label>
-                <input
-                  type="text"
-                  placeholder="online / Open to Select Roles"
-                  value={profileForm.statusIndicator}
-                  onChange={(e) =>
-                    setProfileForm({ ...profileForm, statusIndicator: e.target.value })
-                  }
-                  className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="space-y-1">
-                <label className="text-[11px] font-mono uppercase text-[#999E97]">
-                  Professional Headline / Tagline
-                </label>
-                <input
-                  type="text"
-                  value={profileForm.headline}
-                  onChange={(e) => setProfileForm({ ...profileForm, headline: e.target.value })}
-                  className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
-                />
-              </div>
-
-              <div className="space-y-1">
-                <label className="text-[11px] font-mono uppercase text-[#999E97]">
-                  Location &amp; Experience
-                </label>
-                <div className="grid grid-cols-2 gap-2">
-                  <input
-                    type="text"
-                    placeholder="India"
-                    value={profileForm.location}
-                    onChange={(e) => setProfileForm({ ...profileForm, location: e.target.value })}
-                    className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
-                  />
-                  <input
-                    type="text"
-                    placeholder="2.5+ Years"
-                    value={profileForm.yearsOfExperience}
-                    onChange={(e) =>
-                      setProfileForm({ ...profileForm, yearsOfExperience: e.target.value })
-                    }
-                    className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
-                  />
-                </div>
-              </div>
-            </div>
-
-            <div className="space-y-1">
-              <label className="text-[11px] font-mono uppercase text-[#999E97]">
-                Executive Summary (About Me)
-              </label>
-              <textarea
-                rows={3}
-                value={profileForm.summary}
-                onChange={(e) => setProfileForm({ ...profileForm, summary: e.target.value })}
-                className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
-              />
-            </div>
-
-            <div className="space-y-1">
-              <label className="text-[11px] font-mono uppercase text-[#999E97]">
-                Career Direction
-              </label>
-              <textarea
-                rows={2}
-                value={profileForm.careerDirection}
-                onChange={(e) =>
-                  setProfileForm({ ...profileForm, careerDirection: e.target.value })
-                }
-                className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
-              />
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-              <div className="space-y-1">
-                <label className="text-[11px] font-mono uppercase text-[#999E97]">
-                  Email Address
-                </label>
-                <input
-                  type="email"
-                  value={profileForm.email}
-                  onChange={(e) => setProfileForm({ ...profileForm, email: e.target.value })}
-                  className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
-                />
-              </div>
-
-              <div className="space-y-1">
-                <label className="text-[11px] font-mono uppercase text-[#999E97]">
-                  LinkedIn URL
-                </label>
-                <input
-                  type="url"
-                  value={profileForm.linkedin}
-                  onChange={(e) => setProfileForm({ ...profileForm, linkedin: e.target.value })}
-                  className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
-                />
-              </div>
-
-              <div className="space-y-1">
-                <label className="text-[11px] font-mono uppercase text-[#999E97]">
-                  GitHub URL
-                </label>
-                <input
-                  type="url"
-                  value={profileForm.github}
-                  onChange={(e) => setProfileForm({ ...profileForm, github: e.target.value })}
-                  className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
-                />
-              </div>
-
-              <div className="space-y-1">
-                <label className="text-[11px] font-mono uppercase text-[#999E97]">
-                  Resume File Path
-                </label>
-                <input
-                  type="text"
-                  value={profileForm.resumeUrl}
-                  onChange={(e) => setProfileForm({ ...profileForm, resumeUrl: e.target.value })}
-                  className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
-                />
-              </div>
-            </div>
-
-            <button
-              type="submit"
-              className="py-2.5 px-6 rounded-lg bg-[#B8F36B] text-[#101110] text-xs font-mono font-bold hover:brightness-105 transition-all flex items-center space-x-2"
-            >
-              <Save className="w-4 h-4" />
-              <span>Save &amp; Update Live Website</span>
-            </button>
-          </form>
-        )}
-
-        {/* ============================================================== */}
-        {/* TAB 6: VISITOR INBOX */}
-        {/* ============================================================== */}
-        {activeTab === "messages" && (
-          <div className="space-y-4">
             <div className="text-xs font-mono uppercase tracking-wider text-[#999E97]">
               Received Inquiries &amp; Recruiter Messages ({messages.length})
             </div>

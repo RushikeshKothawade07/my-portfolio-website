@@ -99,6 +99,7 @@ export interface EngineeringProfileLink {
   url: string;
   category: string;
   badgeText?: string;
+  imageUrl?: string;
 }
 
 export interface Profile {
@@ -110,6 +111,9 @@ export interface Profile {
   yearsOfExperience: string;
   summary: string;
   careerDirection: string;
+  heroTitle?: string;
+  heroDescription?: string;
+  customSections?: Record<string, any>;
   avatarUrl?: string;
   contacts: ContactInfo;
   beliefs: BeliefItem[];
