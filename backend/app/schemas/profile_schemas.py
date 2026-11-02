@@ -121,7 +121,11 @@ class AdminAuthRequest(BaseModel):
     key: str
 
 class UpdateProfileRequest(BaseModel):
+    name: Optional[str] = None
     headline: Optional[str] = None
+    currentRole: Optional[str] = None
+    location: Optional[str] = None
+    yearsOfExperience: Optional[str] = None
     statusIndicator: Optional[str] = None
     summary: Optional[str] = None
     careerDirection: Optional[str] = None
@@ -151,14 +155,32 @@ class CreateProjectRequest(BaseModel):
 
 class UpdateProjectRequest(BaseModel):
     title: Optional[str] = None
+    slug: Optional[str] = None
     tagline: Optional[str] = None
     category: Optional[str] = None
     problem: Optional[str] = None
     architecture: Optional[str] = None
     technologies: Optional[List[str]] = None
+    challenges: Optional[List[str]] = None
+    decisions: Optional[List[str]] = None
+    highlights: Optional[List[str]] = None
     githubUrl: Optional[str] = None
     liveUrl: Optional[str] = None
     imageUrl: Optional[str] = None
+
+class UpdateSkillRequest(BaseModel):
+    oldName: str
+    newName: str
+    category: Optional[str] = None
+
+class UpdateCertificationRequest(BaseModel):
+    name: Optional[str] = None
+    issuer: Optional[str] = None
+    issued: Optional[str] = None
+    credentialId: Optional[str] = None
+    verificationUrl: Optional[str] = None
+    status: Optional[str] = None
+    badge: Optional[str] = None
 
 class CreateCertificationRequest(BaseModel):
     id: str

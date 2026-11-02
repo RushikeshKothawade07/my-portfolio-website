@@ -121,6 +121,22 @@ export async function adminDeleteSkill(name: string, key: string) {
   return res.json();
 }
 
+export async function adminUpdateSkill(oldName: string, newName: string, category: string, key: string) {
+  const res = await fetch(`${API_BASE}/api/admin/skills`, {
+    method: "PUT",
+    headers: {
+      "Content-Type": "application/json",
+      "x-admin-key": key,
+    },
+    body: JSON.stringify({ oldName, newName, category }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail || "Failed to update skill");
+  }
+  return res.json();
+}
+
 export async function adminAddProject(project: Partial<Project>, key: string) {
   const res = await fetch(`${API_BASE}/api/admin/projects`, {
     method: "POST",
@@ -277,6 +293,47 @@ export async function adminUpdateProfile(profileUpdate: any, key: string) {
     body: JSON.stringify(profileUpdate),
   });
   if (!res.ok) throw new Error("Failed to update profile");
+  return res.json();
+}
+
+export async function adminAddCertification(certData: any, key: string) {
+  const res = await fetch(`${API_BASE}/api/admin/certifications`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "x-admin-key": key,
+    },
+    body: JSON.stringify(certData),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail || "Failed to add certification");
+  }
+  return res.json();
+}
+
+export async function adminUpdateCertification(certId: string, certData: any, key: string) {
+  const res = await fetch(`${API_BASE}/api/admin/certifications/${encodeURIComponent(certId)}`, {
+    method: "PUT",
+    headers: {
+      "Content-Type": "application/json",
+      "x-admin-key": key,
+    },
+    body: JSON.stringify(certData),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail || "Failed to update certification");
+  }
+  return res.json();
+}
+
+export async function adminDeleteCertification(certId: string, key: string) {
+  const res = await fetch(`${API_BASE}/api/admin/certifications/${encodeURIComponent(certId)}`, {
+    method: "DELETE",
+    headers: { "x-admin-key": key },
+  });
+  if (!res.ok) throw new Error("Failed to delete certification");
   return res.json();
 }
 

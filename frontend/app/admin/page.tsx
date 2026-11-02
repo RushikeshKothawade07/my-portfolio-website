@@ -23,25 +23,33 @@ import {
   Check,
   Briefcase,
   Building2,
+  Award,
+  Pencil,
+  X,
+  Edit3,
 } from "lucide-react";
 import {
   verifyAdminKey,
   adminAddSkill,
+  adminUpdateSkill,
   adminDeleteSkill,
   adminAddProject,
+  adminUpdateProject,
   adminDeleteProject,
-  adminUpdateProfile,
-  adminGetMessages,
   adminUploadProjectImage,
   adminUploadGeneralImage,
-  adminUpdateProject,
   adminAddExperience,
   adminUpdateExperience,
   adminDeleteExperience,
   adminUploadExperienceLogo,
+  adminAddCertification,
+  adminUpdateCertification,
+  adminDeleteCertification,
+  adminUpdateProfile,
+  adminGetMessages,
   getProfile,
 } from "../../lib/api";
-import { Profile, Project } from "../../lib/types";
+import { Profile, Project, Certification } from "../../lib/types";
 
 export default function AdminPortalPage() {
   const [adminKey, setAdminKey] = useState("");
@@ -49,7 +57,9 @@ export default function AdminPortalPage() {
   const [authLoading, setAuthLoading] = useState(false);
   const [authError, setAuthError] = useState("");
 
-  const [activeTab, setActiveTab] = useState<"skills" | "projects" | "experience" | "profile" | "messages">("skills");
+  const [activeTab, setActiveTab] = useState<
+    "skills" | "projects" | "experience" | "certifications" | "profile" | "messages"
+  >("skills");
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loadingData, setLoadingData] = useState(false);
   const [actionStatus, setActionStatus] = useState<string>("");
@@ -57,8 +67,13 @@ export default function AdminPortalPage() {
   // Skill Form State
   const [newSkillCategory, setNewSkillCategory] = useState("AI & Machine Learning");
   const [newSkillName, setNewSkillName] = useState("");
+  const [editingSkill, setEditingSkill] = useState<{
+    oldName: string;
+    newName: string;
+    category: string;
+  } | null>(null);
 
-  // Project Form State
+  // Project Form State (Create)
   const [newProject, setNewProject] = useState({
     title: "",
     slug: "",
@@ -75,7 +90,25 @@ export default function AdminPortalPage() {
   const [newProjectImagePreview, setNewProjectImagePreview] = useState<string>("");
   const [uploadingProjectId, setUploadingProjectId] = useState<string | null>(null);
 
-  // Experience Form State
+  // Project Form State (Edit)
+  const [editingProjectId, setEditingProjectId] = useState<string | null>(null);
+  const [editProjectForm, setEditProjectForm] = useState({
+    title: "",
+    slug: "",
+    tagline: "",
+    category: "GenAI & Systems",
+    problem: "",
+    architecture: "",
+    technologies: "",
+    challenges: "",
+    decisions: "",
+    highlights: "",
+    githubUrl: "",
+    liveUrl: "",
+    imageUrl: "",
+  });
+
+  // Experience Form State (Create)
   const [newExp, setNewExp] = useState({
     company: "",
     role: "",
@@ -89,22 +122,62 @@ export default function AdminPortalPage() {
   });
   const [uploadingExpId, setUploadingExpId] = useState<string | null>(null);
 
+  // Experience Form State (Edit)
+  const [editingExpId, setEditingExpId] = useState<string | null>(null);
+  const [editExpForm, setEditExpForm] = useState({
+    company: "",
+    role: "",
+    period: "",
+    location: "India",
+    type: "Full-time",
+    description: "",
+    technologies: "",
+    keyContributions: "",
+    logoUrl: "",
+  });
+
+  // Certifications Form State (Create & Edit)
+  const [newCert, setNewCert] = useState({
+    id: "",
+    name: "",
+    issuer: "Google Cloud",
+    issued: "2024",
+    credentialId: "Verified",
+    verificationUrl: "",
+    status: "Active",
+    badge: "GCP",
+  });
+  const [editingCertId, setEditingCertId] = useState<string | null>(null);
+  const [editCertForm, setEditCertForm] = useState({
+    name: "",
+    issuer: "",
+    issued: "",
+    credentialId: "",
+    verificationUrl: "",
+    status: "Active",
+    badge: "GCP",
+  });
+
   // Profile Form State
   const [profileForm, setProfileForm] = useState({
+    name: "",
     headline: "",
+    currentRole: "",
+    location: "",
+    yearsOfExperience: "",
     statusIndicator: "",
     summary: "",
     careerDirection: "",
     email: "",
     linkedin: "",
     github: "",
+    resumeUrl: "",
   });
 
   // Contact Messages State
   const [messages, setMessages] = useState<any[]>([]);
 
   useEffect(() => {
-    // Check if key is saved in session
     const savedKey = sessionStorage.getItem("portfolio_admin_key");
     if (savedKey) {
       setAdminKey(savedKey);
@@ -118,11 +191,11 @@ export default function AdminPortalPage() {
     setAuthLoading(true);
     setAuthError("");
 
-    const ok = await verifyAdminKey(key);
+    const ok = await verifyAdminKey(key.trim());
     if (ok) {
       setIsAuthenticated(true);
-      sessionStorage.setItem("portfolio_admin_key", key);
-      loadLiveProfileData(key);
+      sessionStorage.setItem("portfolio_admin_key", key.trim());
+      loadLiveProfileData(key.trim());
     } else {
       setAuthError("Invalid admin access key. Default is: rushikesh-admin-2026");
     }
@@ -135,16 +208,20 @@ export default function AdminPortalPage() {
       const data = await getProfile();
       setProfile(data);
       setProfileForm({
-        headline: data.headline,
-        statusIndicator: data.statusIndicator,
-        summary: data.summary,
-        careerDirection: data.careerDirection,
-        email: data.contacts.email,
-        linkedin: data.contacts.linkedin,
-        github: data.contacts.github,
+        name: data.name || "Rushikesh Kothawade",
+        headline: data.headline || "",
+        currentRole: data.currentRole || "AI Engineer",
+        location: data.location || "India",
+        yearsOfExperience: data.yearsOfExperience || "2.5+",
+        statusIndicator: data.statusIndicator || "online",
+        summary: data.summary || "",
+        careerDirection: data.careerDirection || "",
+        email: data.contacts?.email || "",
+        linkedin: data.contacts?.linkedin || "",
+        github: data.contacts?.github || "",
+        resumeUrl: data.contacts?.resumeUrl || "/resume.pdf",
       });
 
-      // Also load contact messages
       const msgs = await adminGetMessages(key);
       setMessages(msgs || []);
     } catch (e) {
@@ -156,10 +233,10 @@ export default function AdminPortalPage() {
 
   const triggerStatus = (msg: string) => {
     setActionStatus(msg);
-    setTimeout(() => setActionStatus(""), 4000);
+    setTimeout(() => setActionStatus(""), 4500);
   };
 
-  // Add Skill Handler
+  // --- SKILLS HANDLERS ---
   const handleAddSkill = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newSkillName.trim()) return;
@@ -173,7 +250,24 @@ export default function AdminPortalPage() {
     }
   };
 
-  // Delete Skill Handler
+  const handleSaveEditSkill = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingSkill || !editingSkill.newName.trim()) return;
+    try {
+      await adminUpdateSkill(
+        editingSkill.oldName,
+        editingSkill.newName.trim(),
+        editingSkill.category,
+        adminKey
+      );
+      triggerStatus(`Renamed skill "${editingSkill.oldName}" to "${editingSkill.newName.trim()}"!`);
+      setEditingSkill(null);
+      loadLiveProfileData(adminKey);
+    } catch (err: any) {
+      triggerStatus(err.message || "Failed to update skill");
+    }
+  };
+
   const handleDeleteSkill = async (skillName: string) => {
     if (!confirm(`Delete skill "${skillName}"?`)) return;
     try {
@@ -185,7 +279,7 @@ export default function AdminPortalPage() {
     }
   };
 
-  // Add Project Handler
+  // --- PROJECTS HANDLERS ---
   const handleAddProject = async (e: React.FormEvent) => {
     e.preventDefault();
     const slug = newProject.slug || newProject.title.toLowerCase().replace(/[^a-z0-9]+/g, "-");
@@ -196,7 +290,6 @@ export default function AdminPortalPage() {
 
     let finalImageUrl = newProject.imageUrl.trim() || undefined;
 
-    // If an image file was selected, upload it first
     if (newProjectImageFile) {
       try {
         const uploadRes = await adminUploadGeneralImage(newProjectImageFile, slug, adminKey);
@@ -246,7 +339,56 @@ export default function AdminPortalPage() {
     }
   };
 
-  // Upload Project Image Handler (for existing projects)
+  const handleStartEditProject = (proj: Project) => {
+    setEditingProjectId(proj.id);
+    setEditProjectForm({
+      title: proj.title,
+      slug: proj.slug,
+      tagline: proj.tagline,
+      category: proj.category || "GenAI & Systems",
+      problem: proj.problem,
+      architecture: proj.architecture,
+      technologies: (proj.technologies || []).join(", "),
+      challenges: (proj.challenges || []).join("\n"),
+      decisions: (proj.decisions || []).join("\n"),
+      highlights: (proj.highlights || []).join("\n"),
+      githubUrl: proj.githubUrl || "",
+      liveUrl: proj.liveUrl || "",
+      imageUrl: proj.imageUrl || "",
+    });
+  };
+
+  const handleSaveEditProject = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingProjectId) return;
+    try {
+      await adminUpdateProject(
+        editingProjectId,
+        {
+          title: editProjectForm.title,
+          slug: editProjectForm.slug,
+          tagline: editProjectForm.tagline,
+          category: editProjectForm.category,
+          problem: editProjectForm.problem,
+          architecture: editProjectForm.architecture,
+          technologies: editProjectForm.technologies.split(",").map((t) => t.trim()).filter(Boolean),
+          challenges: editProjectForm.challenges.split("\n").map((c) => c.trim()).filter(Boolean),
+          decisions: editProjectForm.decisions.split("\n").map((d) => d.trim()).filter(Boolean),
+          highlights: editProjectForm.highlights.split("\n").map((h) => h.trim()).filter(Boolean),
+          githubUrl: editProjectForm.githubUrl || undefined,
+          liveUrl: editProjectForm.liveUrl || undefined,
+          imageUrl: editProjectForm.imageUrl || undefined,
+        },
+        adminKey
+      );
+      triggerStatus(`Successfully updated project "${editProjectForm.title}"!`);
+      setEditingProjectId(null);
+      loadLiveProfileData(adminKey);
+    } catch (err: any) {
+      triggerStatus(err.message || "Failed to update project");
+    }
+  };
+
   const handleUploadProjectImage = async (projectId: string, file: File) => {
     if (!file) return;
     setUploadingProjectId(projectId);
@@ -261,7 +403,6 @@ export default function AdminPortalPage() {
     }
   };
 
-  // Delete Project Handler
   const handleDeleteProject = async (id: string, title: string) => {
     if (!confirm(`Are you sure you want to delete project "${title}"?`)) return;
     try {
@@ -273,7 +414,7 @@ export default function AdminPortalPage() {
     }
   };
 
-  // Add Experience Handler
+  // --- EXPERIENCE HANDLERS ---
   const handleAddExperience = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newExp.company.trim() || !newExp.role.trim()) return;
@@ -292,7 +433,7 @@ export default function AdminPortalPage() {
         },
         adminKey
       );
-      triggerStatus(`Added experience "${newExp.role} at ${newExp.company}"!`);
+      triggerStatus(`Added position "${newExp.role} at ${newExp.company}"!`);
       setNewExp({
         company: "",
         role: "",
@@ -310,7 +451,48 @@ export default function AdminPortalPage() {
     }
   };
 
-  // Delete Experience Handler
+  const handleStartEditExperience = (item: any) => {
+    setEditingExpId(item.id);
+    setEditExpForm({
+      company: item.company,
+      role: item.role,
+      period: item.period,
+      location: item.location || "India",
+      type: item.type || "Full-time",
+      description: item.description,
+      technologies: (item.technologies || []).join(", "),
+      keyContributions: (item.keyContributions || []).join("\n"),
+      logoUrl: item.logoUrl || "",
+    });
+  };
+
+  const handleSaveEditExperience = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingExpId) return;
+    try {
+      await adminUpdateExperience(
+        editingExpId,
+        {
+          company: editExpForm.company.trim(),
+          role: editExpForm.role.trim(),
+          period: editExpForm.period.trim(),
+          location: editExpForm.location.trim() || "India",
+          type: editExpForm.type,
+          description: editExpForm.description.trim(),
+          technologies: editExpForm.technologies.split(",").map((t) => t.trim()).filter(Boolean),
+          keyContributions: editExpForm.keyContributions.split("\n").map((k) => k.trim()).filter(Boolean),
+          logoUrl: editExpForm.logoUrl.trim() || undefined,
+        },
+        adminKey
+      );
+      triggerStatus(`Successfully updated "${editExpForm.role} at ${editExpForm.company}"!`);
+      setEditingExpId(null);
+      loadLiveProfileData(adminKey);
+    } catch (err: any) {
+      triggerStatus(err.message || "Failed to update experience");
+    }
+  };
+
   const handleDeleteExperience = async (id: string, company: string) => {
     if (!confirm(`Delete experience record for ${company}?`)) return;
     try {
@@ -322,7 +504,6 @@ export default function AdminPortalPage() {
     }
   };
 
-  // Upload Experience Logo Handler
   const handleUploadExpLogo = async (expId: string, file: File) => {
     if (!file) return;
     setUploadingExpId(expId);
@@ -337,19 +518,92 @@ export default function AdminPortalPage() {
     }
   };
 
-  // Update Profile Info
+  // --- CERTIFICATION HANDLERS ---
+  const handleAddCertification = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newCert.name.trim() || !newCert.verificationUrl.trim()) return;
+    const certId = newCert.id.trim() || newCert.name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+    try {
+      await adminAddCertification(
+        {
+          id: certId,
+          name: newCert.name.trim(),
+          issuer: newCert.issuer.trim(),
+          issued: newCert.issued.trim(),
+          credentialId: newCert.credentialId.trim() || "Verified",
+          verificationUrl: newCert.verificationUrl.trim(),
+          status: newCert.status,
+          badge: newCert.badge,
+        },
+        adminKey
+      );
+      triggerStatus(`Added certification "${newCert.name}"!`);
+      setNewCert({
+        id: "",
+        name: "",
+        issuer: "Google Cloud",
+        issued: "2024",
+        credentialId: "Verified",
+        verificationUrl: "",
+        status: "Active",
+        badge: "GCP",
+      });
+      loadLiveProfileData(adminKey);
+    } catch (err: any) {
+      triggerStatus(err.message || "Failed to add certification");
+    }
+  };
+
+  const handleStartEditCert = (c: Certification) => {
+    setEditingCertId(c.id);
+    setEditCertForm({
+      name: c.name,
+      issuer: c.issuer,
+      issued: c.issued,
+      credentialId: c.credentialId,
+      verificationUrl: c.verificationUrl,
+      status: c.status || "Active",
+      badge: c.badge || "GCP",
+    });
+  };
+
+  const handleSaveEditCert = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingCertId) return;
+    try {
+      await adminUpdateCertification(editingCertId, editCertForm, adminKey);
+      triggerStatus(`Updated certification "${editCertForm.name}"!`);
+      setEditingCertId(null);
+      loadLiveProfileData(adminKey);
+    } catch (err: any) {
+      triggerStatus(err.message || "Failed to update certification");
+    }
+  };
+
+  const handleDeleteCert = async (certId: string, name: string) => {
+    if (!confirm(`Delete certification "${name}"?`)) return;
+    try {
+      await adminDeleteCertification(certId, adminKey);
+      triggerStatus(`Deleted certification "${name}"`);
+      loadLiveProfileData(adminKey);
+    } catch (err: any) {
+      triggerStatus(err.message || "Failed to delete certification");
+    }
+  };
+
+  // --- PROFILE UPDATE HANDLER ---
   const handleUpdateProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
       await adminUpdateProfile(profileForm, adminKey);
-      triggerStatus("Profile metadata updated successfully!");
+      triggerStatus("Profile information updated successfully!");
       loadLiveProfileData(adminKey);
     } catch (err: any) {
       triggerStatus(err.message || "Failed to update profile");
     }
   };
 
-  // Reload RAG Index Handler
+  // --- RAG RELOAD HANDLER ---
   const [ragLoading, setRagLoading] = useState(false);
   const handleReloadRAG = async () => {
     setRagLoading(true);
@@ -359,7 +613,9 @@ export default function AdminPortalPage() {
       });
       const data = await res.json();
       if (data.status === "success") {
-        triggerStatus(`RAG Reloaded: ${data.indexed_entities?.projects_count} projects, ${data.indexed_entities?.skills_count} skills indexed!`);
+        triggerStatus(
+          `RAG Reloaded: ${data.indexed_entities?.projects_count} projects, ${data.indexed_entities?.skills_count} skills indexed!`
+        );
       } else {
         triggerStatus("Failed to reload RAG index");
       }
@@ -381,7 +637,7 @@ export default function AdminPortalPage() {
             </div>
             <h1 className="text-xl font-bold font-mono">PORTAL ACCESS</h1>
             <p className="text-xs text-[#999E97]">
-              Enter the admin secret key to manage skills, projects, and live profile content.
+              Enter the admin secret key to manage and edit skills, projects, experience, and live profile content.
             </p>
           </div>
 
@@ -415,7 +671,7 @@ export default function AdminPortalPage() {
             <button
               type="submit"
               disabled={authLoading || !adminKey.trim()}
-              className="w-full py-2.5 px-4 rounded-lg bg-[#B8F36B] text-[#101110] font-medium text-sm flex items-center justify-center space-x-2 hover:brightness-105 disabled:opacity-50 transition-all"
+              className="w-full py-2.5 px-4 rounded-lg bg-[#B8F36B] text-[#101110] font-medium text-sm flex items-center justify-center space-x-2 hover:brightness-105 disabled:opacity-50 transition-all font-semibold"
             >
               {authLoading ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
@@ -449,34 +705,43 @@ export default function AdminPortalPage() {
       <header className="border-b border-[#292D28] bg-[#181A18] px-6 py-4 sticky top-0 z-30">
         <div className="max-w-6xl mx-auto flex items-center justify-between">
           <div className="flex items-center space-x-3">
-            <span className="font-mono text-xs font-bold text-[#B8F36B]">RK // PORTAL</span>
-            <span className="text-xs text-[#999E97]">• Live Synchronization</span>
+            <Link
+              href="/"
+              className="p-1.5 rounded-lg bg-[#101110] border border-[#292D28] hover:border-[#B8F36B] text-[#999E97] hover:text-[#B8F36B] transition-colors"
+              title="Return to Public Portfolio"
+            >
+              <ArrowLeft className="w-4 h-4" />
+            </Link>
+            <div>
+              <div className="flex items-center space-x-2">
+                <span className="font-mono text-sm font-bold text-[#F2F2EC]">MANAGEMENT PORTAL</span>
+                <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-[#B8F36B]/20 text-[#B8F36B] border border-[#B8F36B]/30 font-bold">
+                  ADMIN AUTHENTICATED
+                </span>
+              </div>
+              <p className="text-[11px] text-[#999E97]">
+                Full CRUD control over skills, products, roles, credentials, and live bio.
+              </p>
+            </div>
           </div>
 
           <div className="flex items-center space-x-4">
             <button
               onClick={handleReloadRAG}
               disabled={ragLoading}
-              className="px-3 py-1.5 rounded-md bg-[#222622] hover:bg-[#2B302B] text-xs font-mono text-[#B8F36B] border border-[#333833] flex items-center space-x-1.5 transition-all"
-              title="Reload RAG knowledge base for Ask Rushikesh chatbot"
+              className="hidden sm:inline-flex items-center space-x-2 px-3 py-1.5 rounded-lg bg-[#141614] border border-[#292D28] hover:border-[#B8F36B] text-xs font-mono text-[#D1D5DB] hover:text-[#B8F36B] transition-all"
+              title="Sync backend chatbot memory with latest edits"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${ragLoading ? "animate-spin" : ""}`} />
-              <span>{ragLoading ? "Syncing..." : "Sync RAG Knowledge"}</span>
+              <RefreshCw className={`w-3.5 h-3.5 ${ragLoading ? "animate-spin text-[#B8F36B]" : ""}`} />
+              <span>{ragLoading ? "Syncing RAG..." : "Sync AI RAG Memory"}</span>
             </button>
 
-            <Link
-              href="/"
-              className="text-xs font-mono text-[#B8F36B] hover:underline flex items-center space-x-1"
-            >
-              <span>View Live Portfolio</span>
-              <span>→</span>
-            </Link>
             <button
               onClick={() => {
                 sessionStorage.removeItem("portfolio_admin_key");
                 setIsAuthenticated(false);
               }}
-              className="text-xs font-mono text-[#999E97] hover:text-red-400"
+              className="text-xs font-mono text-[#999E97] hover:text-red-400 transition-colors"
             >
               Log Out
             </button>
@@ -497,10 +762,11 @@ export default function AdminPortalPage() {
         {/* Dashboard Tabs */}
         <div className="flex border-b border-[#292D28] space-x-2 mb-8 overflow-x-auto pb-1">
           {[
-            { id: "skills", label: "Skills Management", icon: Cpu },
-            { id: "projects", label: "Projects & Images", icon: Layers },
-            { id: "experience", label: "Experience & Logos", icon: Briefcase },
-            { id: "profile", label: "Profile Metadata", icon: User },
+            { id: "skills", label: "Skills & Tech Stack", icon: Cpu },
+            { id: "projects", label: "Projects & Architecture", icon: Layers },
+            { id: "experience", label: "Experience & Roles", icon: Briefcase },
+            { id: "certifications", label: "Certifications & Awards", icon: Award },
+            { id: "profile", label: "Profile & Socials", icon: User },
             { id: "messages", label: `Inbox (${messages.length})`, icon: Mail },
           ].map((tab) => {
             const Icon = tab.icon;
@@ -509,7 +775,7 @@ export default function AdminPortalPage() {
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id as any)}
-                className={`flex items-center space-x-2 px-4 py-2.5 text-xs font-mono border-b-2 transition-all ${
+                className={`flex items-center space-x-2 px-4 py-2.5 text-xs font-mono border-b-2 transition-all whitespace-nowrap ${
                   active
                     ? "border-[#B8F36B] text-[#B8F36B] font-semibold"
                     : "border-transparent text-[#999E97] hover:text-[#F2F2EC]"
@@ -522,7 +788,9 @@ export default function AdminPortalPage() {
           })}
         </div>
 
-        {/* TAB 1: SKILLS MANAGEMENT */}
+        {/* ============================================================== */}
+        {/* TAB 1: SKILLS MANAGEMENT & EDITING */}
+        {/* ============================================================== */}
         {activeTab === "skills" && (
           <div className="space-y-8">
             {/* Add Skill Form */}
@@ -532,7 +800,7 @@ export default function AdminPortalPage() {
             >
               <h2 className="text-sm font-mono uppercase font-semibold text-[#F2F2EC] flex items-center space-x-2">
                 <Plus className="w-4 h-4 text-[#B8F36B]" />
-                <span>Add New Skill to Website</span>
+                <span>Add New Skill to Tech Stack</span>
               </h2>
 
               <div className="grid grid-cols-1 sm:grid-cols-12 gap-4">
@@ -548,68 +816,157 @@ export default function AdminPortalPage() {
                     <option value="AI & Machine Learning">AI & Machine Learning</option>
                     <option value="Programming">Programming</option>
                     <option value="Backend & Engineering">Backend & Engineering</option>
-                    <option value="Cloud & Data">Cloud & Data</option>
-                    <option value="Databases">Databases</option>
-                    <option value="Engineering Practices">Engineering Practices</option>
+                    <option value="Cloud, MLOps & Infrastructure">Cloud, MLOps & Infrastructure</option>
+                    <option value="Data & Analytics">Data & Analytics</option>
+                    <option value="Architectural Paradigms">Architectural Paradigms</option>
                   </select>
                 </div>
 
-                <div className="sm:col-span-5 space-y-1">
+                <div className="sm:col-span-7 space-y-1">
                   <label className="text-[11px] font-mono uppercase text-[#999E97]">
-                    Skill Name
+                    Skill or Framework Name
                   </label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="e.g. DeepSeek R1, DSPy, Ray, etc."
-                    value={newSkillName}
-                    onChange={(e) => setNewSkillName(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:outline-none focus:border-[#B8F36B]"
-                  />
-                </div>
-
-                <div className="sm:col-span-2 flex items-end">
-                  <button
-                    type="submit"
-                    className="w-full py-2.5 px-4 rounded-lg bg-[#B8F36B] text-[#101110] text-xs font-mono font-medium hover:brightness-105 transition-all"
-                  >
-                    + Add Skill
-                  </button>
+                  <div className="flex space-x-2">
+                    <input
+                      type="text"
+                      placeholder="e.g. LangGraph, vLLM, DeepSeek, Triton"
+                      value={newSkillName}
+                      onChange={(e) => setNewSkillName(e.target.value)}
+                      className="flex-1 px-3.5 py-2.5 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:outline-none focus:border-[#B8F36B]"
+                    />
+                    <button
+                      type="submit"
+                      disabled={!newSkillName.trim()}
+                      className="px-5 py-2.5 rounded-lg bg-[#B8F36B] text-[#101110] text-xs font-mono font-medium hover:brightness-105 disabled:opacity-50 transition-all font-semibold"
+                    >
+                      Add Skill
+                    </button>
+                  </div>
                 </div>
               </div>
             </form>
 
-            {/* Existing Skills List by Category */}
+            {/* Skill Edit Modal / Banner */}
+            {editingSkill && (
+              <form
+                onSubmit={handleSaveEditSkill}
+                className="p-5 rounded-xl bg-[#141614] border-2 border-[#B8F36B]/60 space-y-4 shadow-xl"
+              >
+                <div className="flex items-center justify-between">
+                  <h3 className="text-xs font-mono uppercase font-bold text-[#B8F36B] flex items-center gap-2">
+                    <Pencil className="w-4 h-4" />
+                    <span>Edit Skill: {editingSkill.oldName}</span>
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={() => setEditingSkill(null)}
+                    className="text-[#999E97] hover:text-[#F2F2EC]"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-mono uppercase text-[#999E97]">
+                      New Skill Name
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={editingSkill.newName}
+                      onChange={(e) => setEditingSkill({ ...editingSkill, newName: e.target.value })}
+                      className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-mono uppercase text-[#999E97]">
+                      Category
+                    </label>
+                    <select
+                      value={editingSkill.category}
+                      onChange={(e) => setEditingSkill({ ...editingSkill, category: e.target.value })}
+                      className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
+                    >
+                      <option value="AI & Machine Learning">AI & Machine Learning</option>
+                      <option value="Programming">Programming</option>
+                      <option value="Backend & Engineering">Backend & Engineering</option>
+                      <option value="Cloud, MLOps & Infrastructure">Cloud, MLOps & Infrastructure</option>
+                      <option value="Data & Analytics">Data & Analytics</option>
+                      <option value="Architectural Paradigms">Architectural Paradigms</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div className="flex justify-end space-x-2 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setEditingSkill(null)}
+                    className="px-4 py-2 rounded-lg bg-[#181A18] border border-[#292D28] text-xs font-mono text-[#D1D5DB] hover:text-[#F2F2EC]"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-5 py-2 rounded-lg bg-[#B8F36B] text-[#101110] text-xs font-mono font-bold hover:brightness-105"
+                  >
+                    Save Changes
+                  </button>
+                </div>
+              </form>
+            )}
+
+            {/* Existing Skills Grouped By Domain */}
             {profile && profile.skills && (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {Object.entries(profile.skills).map(([cat, list]) => (
+              <div className="space-y-6">
+                <div className="text-xs font-mono uppercase tracking-wider text-[#999E97] font-semibold flex items-center justify-between">
+                  <span>Current Live Stack by Domain</span>
+                  <span className="text-[11px] text-[#6B7280]">Click pencil to rename or × to remove</span>
+                </div>
+
+                {Object.entries(profile.skills).map(([category, list]) => (
                   <div
-                    key={cat}
+                    key={category}
                     className="p-5 rounded-xl bg-[#181A18] border border-[#292D28] space-y-3"
                   >
-                    <div className="flex items-center justify-between pb-2 border-b border-[#292D28]">
-                      <span className="font-mono text-xs font-semibold text-[#F2F2EC]">
-                        {cat}
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-mono uppercase font-bold text-[#B8F36B]">
+                        {category}
                       </span>
-                      <span className="font-mono text-[10px] text-[#999E97]">
-                        {list.length} skills
+                      <span className="text-[11px] font-mono text-[#999E97]">
+                        {list.length} items
                       </span>
                     </div>
 
-                    <div className="flex flex-wrap gap-2 pt-1">
+                    <div className="flex flex-wrap gap-2">
                       {list.map((s) => (
                         <span
                           key={s}
-                          className="inline-flex items-center space-x-1.5 px-2.5 py-1 rounded bg-[#101110] border border-[#292D28] text-xs font-mono text-[#F2F2EC]"
+                          className="inline-flex items-center space-x-2 px-3 py-1.5 rounded-lg bg-[#101110] border border-[#292D28] text-xs font-mono text-[#F2F2EC] hover:border-[#3A403A] transition-colors"
                         >
                           <span>{s}</span>
                           <button
                             type="button"
+                            onClick={() =>
+                              setEditingSkill({
+                                oldName: s,
+                                newName: s,
+                                category: category,
+                              })
+                            }
+                            className="text-[#999E97] hover:text-[#B8F36B] transition-colors"
+                            title={`Edit ${s}`}
+                          >
+                            <Pencil className="w-3 h-3" />
+                          </button>
+                          <button
+                            type="button"
                             onClick={() => handleDeleteSkill(s)}
-                            className="text-[#999E97] hover:text-red-400 p-0.5"
+                            className="text-[#999E97] hover:text-red-400 transition-colors"
                             title={`Remove ${s}`}
                           >
-                            ×
+                            <X className="w-3 h-3" />
                           </button>
                         </span>
                       ))}
@@ -621,7 +978,9 @@ export default function AdminPortalPage() {
           </div>
         )}
 
-        {/* TAB 2: PROJECTS MANAGEMENT */}
+        {/* ============================================================== */}
+        {/* TAB 2: PROJECTS MANAGEMENT & EDITING */}
+        {/* ============================================================== */}
         {activeTab === "projects" && (
           <div className="space-y-8">
             {/* Create Project Form */}
@@ -687,6 +1046,7 @@ export default function AdminPortalPage() {
                     onChange={(e) => setNewProject({ ...newProject, category: e.target.value })}
                     className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
                   >
+                    <option value="GenAI & Systems">GenAI & Systems</option>
                     <option value="GenAI & Automation">GenAI & Automation</option>
                     <option value="Multi-Agent Systems">Multi-Agent Systems</option>
                     <option value="Data Engineering & Systems">Data Engineering & Systems</option>
@@ -844,14 +1204,14 @@ export default function AdminPortalPage() {
 
               <button
                 type="submit"
-                className="py-2.5 px-6 rounded-lg bg-[#B8F36B] text-[#101110] text-xs font-mono font-medium hover:brightness-105 transition-all flex items-center space-x-2"
+                className="py-2.5 px-6 rounded-lg bg-[#B8F36B] text-[#101110] text-xs font-mono font-bold hover:brightness-105 transition-all flex items-center space-x-2"
               >
                 <Plus className="w-4 h-4" />
                 <span>Publish Project to Portfolio</span>
               </button>
             </form>
 
-            {/* Existing Projects List */}
+            {/* Existing Projects List with Full Edit Capability */}
             {profile && profile.projects && (
               <div className="space-y-4">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
@@ -859,7 +1219,7 @@ export default function AdminPortalPage() {
                     Active Published Projects ({profile.projects.length})
                   </div>
                   <div className="text-[11px] font-mono text-[#9CA3AF]">
-                    Click &quot;Upload Image&quot; to attach or replace a screenshot for any project
+                    Click &quot;Edit Details&quot; to modify content or &quot;Upload Image&quot; to update screenshots
                   </div>
                 </div>
 
@@ -867,105 +1227,333 @@ export default function AdminPortalPage() {
                   {profile.projects.map((proj) => {
                     const activeImage = proj.imageUrl || `/projects/${proj.slug}.png`;
                     const isUploading = uploadingProjectId === proj.id;
+                    const isEditing = editingProjectId === proj.id;
 
                     return (
                       <div
                         key={proj.id}
-                        className="p-5 rounded-xl bg-[#181A18] border border-[#292D28] hover:border-[#3A403A] transition-all flex flex-col md:flex-row items-start md:items-center justify-between gap-5"
+                        className={`rounded-xl border transition-all ${
+                          isEditing
+                            ? "bg-[#141614] border-2 border-[#B8F36B]/60 p-6 space-y-5"
+                            : "bg-[#181A18] border-[#292D28] hover:border-[#3A403A] p-5"
+                        }`}
                       >
-                        {/* Thumbnail & Info */}
-                        <div className="flex items-start sm:items-center space-x-4 flex-1">
-                          {/* Image Thumbnail Frame */}
-                          <div className="relative w-28 h-20 sm:w-36 sm:h-24 rounded-lg bg-[#0C0D0C] border border-[#262A26] overflow-hidden flex-shrink-0 group">
-                            <img
-                              src={activeImage}
-                              alt={proj.title}
-                              className="w-full h-full object-cover object-top"
-                              onError={(e) => {
-                                const target = e.currentTarget;
-                                target.style.display = "none";
-                                const fallback = target.nextElementSibling as HTMLElement;
-                                if (fallback) fallback.style.display = "flex";
-                              }}
-                            />
-                            <div className="hidden absolute inset-0 flex flex-col items-center justify-center bg-[#121412] text-center p-2">
-                              <ImageIcon className="w-5 h-5 text-[#9CA3AF] mb-1" />
-                              <span className="text-[10px] font-mono text-[#9CA3AF]">No Image</span>
-                            </div>
-                            {isUploading && (
-                              <div className="absolute inset-0 bg-black/80 flex flex-col items-center justify-center text-xs font-mono text-[#B8F36B] space-y-1">
-                                <Loader2 className="w-5 h-5 animate-spin" />
-                                <span>Uploading...</span>
+                        {/* NORMAL ROW DISPLAY */}
+                        {!isEditing ? (
+                          <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-5">
+                            {/* Thumbnail & Info */}
+                            <div className="flex items-start sm:items-center space-x-4 flex-1">
+                              {/* Image Thumbnail Frame */}
+                              <div className="relative w-28 h-20 sm:w-36 sm:h-24 rounded-lg bg-[#0C0D0C] border border-[#262A26] overflow-hidden flex-shrink-0 group">
+                                <img
+                                  src={activeImage}
+                                  alt={proj.title}
+                                  className="w-full h-full object-cover object-top"
+                                  onError={(e) => {
+                                    const target = e.currentTarget;
+                                    target.style.display = "none";
+                                    const fallback = target.nextElementSibling as HTMLElement;
+                                    if (fallback) fallback.style.display = "flex";
+                                  }}
+                                />
+                                <div className="hidden absolute inset-0 flex flex-col items-center justify-center bg-[#121412] text-center p-2">
+                                  <ImageIcon className="w-5 h-5 text-[#9CA3AF] mb-1" />
+                                  <span className="text-[10px] font-mono text-[#9CA3AF]">No Image</span>
+                                </div>
+                                {isUploading && (
+                                  <div className="absolute inset-0 bg-black/80 flex flex-col items-center justify-center text-xs font-mono text-[#B8F36B] space-y-1">
+                                    <Loader2 className="w-5 h-5 animate-spin" />
+                                    <span>Uploading...</span>
+                                  </div>
+                                )}
                               </div>
-                            )}
-                          </div>
 
-                          {/* Project Details */}
-                          <div className="space-y-1.5 flex-1 min-w-0">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <span className="font-bold text-base text-[#F2F2EC]">{proj.title}</span>
-                              <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#101110] text-[#B8F36B] border border-[#262A26]">
-                                {proj.category}
-                              </span>
+                              {/* Project Details */}
+                              <div className="space-y-1.5 flex-1 min-w-0">
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <span className="font-bold text-base text-[#F2F2EC]">{proj.title}</span>
+                                  <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#101110] text-[#B8F36B] border border-[#262A26]">
+                                    {proj.category}
+                                  </span>
+                                </div>
+                                <p className="text-xs text-[#999E97] line-clamp-1">{proj.tagline}</p>
+                                <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono text-[#6B7280]">
+                                  <span>Slug: <span className="text-[#D1D5DB]">{proj.slug}</span></span>
+                                  <span>•</span>
+                                  <span>{proj.technologies?.slice(0, 4).join(", ")}</span>
+                                </div>
+                              </div>
                             </div>
-                            <p className="text-xs text-[#999E97] line-clamp-1">{proj.tagline}</p>
-                            <div className="flex items-center space-x-2 text-[11px] font-mono text-[#6B7280]">
-                              <span>Slug: <span className="text-[#D1D5DB]">{proj.slug}</span></span>
-                              <span>•</span>
-                              <span>
-                                Image:{" "}
-                                <span className={proj.imageUrl ? "text-[#B8F36B]" : "text-[#9CA3AF]"}>
-                                  {proj.imageUrl ? "Custom Uploaded" : "Default Fallback"}
-                                </span>
-                              </span>
+
+                            {/* Action Buttons */}
+                            <div className="flex items-center space-x-2.5 w-full md:w-auto justify-end border-t md:border-t-0 pt-3 md:pt-0 border-[#262A26]">
+                              {/* Edit Button */}
+                              <button
+                                type="button"
+                                onClick={() => handleStartEditProject(proj)}
+                                className="inline-flex items-center space-x-1.5 px-3 py-2 rounded-lg bg-[#141614] border border-[#2B302B] hover:border-[#B8F36B] text-xs font-mono font-medium text-[#F2F2EC] hover:text-[#B8F36B] transition-all"
+                              >
+                                <Pencil className="w-3.5 h-3.5 text-[#B8F36B]" />
+                                <span>Edit Details</span>
+                              </button>
+
+                              {/* Upload Screenshot Button */}
+                              <label
+                                className={`cursor-pointer inline-flex items-center space-x-1.5 px-3 py-2 rounded-lg bg-[#141614] border border-[#2B302B] hover:border-[#B8F36B] text-xs font-mono font-medium text-[#F2F2EC] hover:text-[#B8F36B] transition-all shadow-sm ${
+                                  isUploading ? "opacity-50 pointer-events-none" : ""
+                                }`}
+                              >
+                                {isUploading ? (
+                                  <Loader2 className="w-3.5 h-3.5 animate-spin text-[#B8F36B]" />
+                                ) : (
+                                  <Upload className="w-3.5 h-3.5 text-[#B8F36B]" />
+                                )}
+                                <span>{isUploading ? "Uploading..." : "Upload Image"}</span>
+                                <input
+                                  type="file"
+                                  accept="image/png, image/jpeg, image/webp, image/svg+xml"
+                                  className="hidden"
+                                  onChange={(e) => {
+                                    const file = e.target.files?.[0];
+                                    if (file) {
+                                      handleUploadProjectImage(proj.id, file);
+                                    }
+                                  }}
+                                />
+                              </label>
+
+                              <Link
+                                href={`/projects/${proj.slug}`}
+                                target="_blank"
+                                className="inline-flex items-center space-x-1 px-3 py-2 rounded-lg bg-[#141614] border border-[#2B302B] hover:border-[#3A403A] text-xs font-mono text-[#D1D5DB] hover:text-[#F2F2EC] transition-all"
+                              >
+                                <span>Live View</span>
+                                <ExternalLink className="w-3 h-3 text-[#9CA3AF]" />
+                              </Link>
+
+                              <button
+                                onClick={() => handleDeleteProject(proj.id, proj.title)}
+                                className="p-2 rounded-lg text-[#999E97] hover:text-red-400 hover:bg-red-500/10 transition-colors"
+                                title="Delete project"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
                             </div>
                           </div>
-                        </div>
+                        ) : (
+                          /* INLINE EDIT FORM */
+                          <form onSubmit={handleSaveEditProject} className="space-y-4">
+                            <div className="flex items-center justify-between pb-2 border-b border-[#292D28]">
+                              <span className="text-xs font-mono uppercase font-bold text-[#B8F36B] flex items-center gap-2">
+                                <Pencil className="w-4 h-4" />
+                                <span>Editing Project: {proj.title}</span>
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => setEditingProjectId(null)}
+                                className="text-xs font-mono text-[#9CA3AF] hover:text-[#F2F2EC] flex items-center gap-1"
+                              >
+                                <X className="w-3.5 h-3.5" />
+                                <span>Cancel</span>
+                              </button>
+                            </div>
 
-                        {/* Action Buttons */}
-                        <div className="flex items-center space-x-3 w-full md:w-auto justify-end border-t md:border-t-0 pt-3 md:pt-0 border-[#262A26]">
-                          {/* Upload Screenshot Button */}
-                          <label
-                            className={`cursor-pointer inline-flex items-center space-x-2 px-3 py-2 rounded-lg bg-[#141614] border border-[#2B302B] hover:border-[#B8F36B] text-xs font-mono font-medium text-[#F2F2EC] hover:text-[#B8F36B] transition-all shadow-sm ${
-                              isUploading ? "opacity-50 pointer-events-none" : ""
-                            }`}
-                          >
-                            {isUploading ? (
-                              <Loader2 className="w-3.5 h-3.5 animate-spin text-[#B8F36B]" />
-                            ) : (
-                              <Upload className="w-3.5 h-3.5 text-[#B8F36B]" />
-                            )}
-                            <span>{isUploading ? "Uploading..." : "Upload Image"}</span>
-                            <input
-                              type="file"
-                              accept="image/png, image/jpeg, image/webp, image/svg+xml"
-                              className="hidden"
-                              onChange={(e) => {
-                                const file = e.target.files?.[0];
-                                if (file) {
-                                  handleUploadProjectImage(proj.id, file);
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                              <div className="space-y-1">
+                                <label className="text-[11px] font-mono uppercase text-[#999E97]">
+                                  Project Title *
+                                </label>
+                                <input
+                                  type="text"
+                                  required
+                                  value={editProjectForm.title}
+                                  onChange={(e) =>
+                                    setEditProjectForm({ ...editProjectForm, title: e.target.value })
+                                  }
+                                  className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
+                                />
+                              </div>
+
+                              <div className="space-y-1">
+                                <label className="text-[11px] font-mono uppercase text-[#999E97]">
+                                  Slug
+                                </label>
+                                <input
+                                  type="text"
+                                  value={editProjectForm.slug}
+                                  onChange={(e) =>
+                                    setEditProjectForm({ ...editProjectForm, slug: e.target.value })
+                                  }
+                                  className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
+                                />
+                              </div>
+                            </div>
+
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                              <div className="space-y-1">
+                                <label className="text-[11px] font-mono uppercase text-[#999E97]">
+                                  Tagline *
+                                </label>
+                                <input
+                                  type="text"
+                                  required
+                                  value={editProjectForm.tagline}
+                                  onChange={(e) =>
+                                    setEditProjectForm({ ...editProjectForm, tagline: e.target.value })
+                                  }
+                                  className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
+                                />
+                              </div>
+
+                              <div className="space-y-1">
+                                <label className="text-[11px] font-mono uppercase text-[#999E97]">
+                                  Category
+                                </label>
+                                <select
+                                  value={editProjectForm.category}
+                                  onChange={(e) =>
+                                    setEditProjectForm({ ...editProjectForm, category: e.target.value })
+                                  }
+                                  className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
+                                >
+                                  <option value="GenAI & Systems">GenAI & Systems</option>
+                                  <option value="GenAI & Automation">GenAI & Automation</option>
+                                  <option value="Multi-Agent Systems">Multi-Agent Systems</option>
+                                  <option value="Data Engineering & Systems">Data Engineering & Systems</option>
+                                  <option value="Backend Architecture">Backend Architecture</option>
+                                </select>
+                              </div>
+                            </div>
+
+                            <div className="space-y-1">
+                              <label className="text-[11px] font-mono uppercase text-[#999E97]">
+                                Problem Being Solved *
+                              </label>
+                              <textarea
+                                rows={2}
+                                required
+                                value={editProjectForm.problem}
+                                onChange={(e) =>
+                                  setEditProjectForm({ ...editProjectForm, problem: e.target.value })
                                 }
-                              }}
-                            />
-                          </label>
+                                className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
+                              />
+                            </div>
 
-                          <Link
-                            href={`/projects/${proj.slug}`}
-                            target="_blank"
-                            className="inline-flex items-center space-x-1 px-3 py-2 rounded-lg bg-[#141614] border border-[#2B302B] hover:border-[#3A403A] text-xs font-mono text-[#D1D5DB] hover:text-[#F2F2EC] transition-all"
-                          >
-                            <span>Live View</span>
-                            <ExternalLink className="w-3 h-3 text-[#9CA3AF]" />
-                          </Link>
+                            <div className="space-y-1">
+                              <label className="text-[11px] font-mono uppercase text-[#999E97]">
+                                Architecture & Data Flow *
+                              </label>
+                              <textarea
+                                rows={2}
+                                required
+                                value={editProjectForm.architecture}
+                                onChange={(e) =>
+                                  setEditProjectForm({ ...editProjectForm, architecture: e.target.value })
+                                }
+                                className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
+                              />
+                            </div>
 
-                          <button
-                            onClick={() => handleDeleteProject(proj.id, proj.title)}
-                            className="p-2 rounded-lg text-[#999E97] hover:text-red-400 hover:bg-red-500/10 transition-colors"
-                            title="Delete project"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        </div>
+                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                              <div className="space-y-1">
+                                <label className="text-[11px] font-mono uppercase text-[#999E97]">
+                                  Technologies (comma-separated) *
+                                </label>
+                                <input
+                                  type="text"
+                                  required
+                                  value={editProjectForm.technologies}
+                                  onChange={(e) =>
+                                    setEditProjectForm({
+                                      ...editProjectForm,
+                                      technologies: e.target.value,
+                                    })
+                                  }
+                                  className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
+                                />
+                              </div>
+
+                              <div className="space-y-1">
+                                <label className="text-[11px] font-mono uppercase text-[#999E97]">
+                                  GitHub URL
+                                </label>
+                                <input
+                                  type="url"
+                                  value={editProjectForm.githubUrl}
+                                  onChange={(e) =>
+                                    setEditProjectForm({ ...editProjectForm, githubUrl: e.target.value })
+                                  }
+                                  className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
+                                />
+                              </div>
+
+                              <div className="space-y-1">
+                                <label className="text-[11px] font-mono uppercase text-[#999E97]">
+                                  Live Demo URL
+                                </label>
+                                <input
+                                  type="url"
+                                  value={editProjectForm.liveUrl}
+                                  onChange={(e) =>
+                                    setEditProjectForm({ ...editProjectForm, liveUrl: e.target.value })
+                                  }
+                                  className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
+                                />
+                              </div>
+                            </div>
+
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                              <div className="space-y-1">
+                                <label className="text-[11px] font-mono uppercase text-[#999E97]">
+                                  Highlights (one per line)
+                                </label>
+                                <textarea
+                                  rows={2}
+                                  value={editProjectForm.highlights}
+                                  onChange={(e) =>
+                                    setEditProjectForm({
+                                      ...editProjectForm,
+                                      highlights: e.target.value,
+                                    })
+                                  }
+                                  className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
+                                />
+                              </div>
+
+                              <div className="space-y-1">
+                                <label className="text-[11px] font-mono uppercase text-[#999E97]">
+                                  Image / Screenshot URL
+                                </label>
+                                <input
+                                  type="text"
+                                  value={editProjectForm.imageUrl}
+                                  onChange={(e) =>
+                                    setEditProjectForm({ ...editProjectForm, imageUrl: e.target.value })
+                                  }
+                                  className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
+                                />
+                              </div>
+                            </div>
+
+                            <div className="flex justify-end space-x-3 pt-2">
+                              <button
+                                type="button"
+                                onClick={() => setEditingProjectId(null)}
+                                className="px-4 py-2 rounded-lg bg-[#181A18] border border-[#292D28] text-xs font-mono text-[#D1D5DB] hover:text-[#F2F2EC]"
+                              >
+                                Cancel
+                              </button>
+                              <button
+                                type="submit"
+                                className="px-6 py-2 rounded-lg bg-[#B8F36B] text-[#101110] text-xs font-mono font-bold hover:brightness-105 flex items-center space-x-1.5"
+                              >
+                                <Save className="w-3.5 h-3.5" />
+                                <span>Save Changes</span>
+                              </button>
+                            </div>
+                          </form>
+                        )}
                       </div>
                     );
                   })}
@@ -975,7 +1563,9 @@ export default function AdminPortalPage() {
           </div>
         )}
 
-        {/* TAB 3: EXPERIENCE & INTERNSHIPS MANAGEMENT */}
+        {/* ============================================================== */}
+        {/* TAB 3: EXPERIENCE & INTERNSHIPS MANAGEMENT & EDITING */}
+        {/* ============================================================== */}
         {activeTab === "experience" && (
           <div className="space-y-8">
             {/* Create Experience Form */}
@@ -985,7 +1575,7 @@ export default function AdminPortalPage() {
             >
               <h2 className="text-sm font-mono uppercase font-semibold text-[#F2F2EC] flex items-center space-x-2">
                 <Plus className="w-4 h-4 text-[#B8F36B]" />
-                <span>Add Role or Internship</span>
+                <span>Add Position or Internship</span>
               </h2>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -1119,7 +1709,7 @@ export default function AdminPortalPage() {
 
               <button
                 type="submit"
-                className="py-2.5 px-6 rounded-lg bg-[#B8F36B] text-[#101110] text-xs font-mono font-medium hover:brightness-105 transition-all flex items-center space-x-2"
+                className="py-2.5 px-6 rounded-lg bg-[#B8F36B] text-[#101110] text-xs font-mono font-bold hover:brightness-105 transition-all flex items-center space-x-2"
               >
                 <Plus className="w-4 h-4" />
                 <span>Save Experience Entry</span>
@@ -1133,103 +1723,641 @@ export default function AdminPortalPage() {
               </div>
 
               <div className="grid grid-cols-1 gap-4">
-                {profile && [
-                  ...(profile.experiences || []),
-                  ...(profile.internships || []),
-                ].map((item) => {
-                  const isUploading = uploadingExpId === item.id;
+                {profile &&
+                  [...(profile.experiences || []), ...(profile.internships || [])].map((item) => {
+                    const isUploading = uploadingExpId === item.id;
+                    const isEditing = editingExpId === item.id;
 
-                  return (
-                    <div
-                      key={item.id}
-                      className="p-5 rounded-xl bg-[#181A18] border border-[#292D28] flex flex-col md:flex-row items-start md:items-center justify-between gap-4"
-                    >
-                      <div className="flex items-center space-x-4 flex-1">
-                        {/* Company Logo / Emblem */}
-                        <div className="w-12 h-12 rounded-xl bg-[#101110] border border-[#2B302B] flex items-center justify-center p-1.5 shrink-0 overflow-hidden relative group">
-                          {item.logoUrl ? (
-                            <img src={item.logoUrl} alt={item.company} className="w-full h-full object-contain" />
-                          ) : (
-                            <span className="font-mono text-xs font-bold text-[#B8F36B]">
-                              {item.company.slice(0, 2).toUpperCase()}
-                            </span>
-                          )}
-                          {isUploading && (
-                            <div className="absolute inset-0 bg-black/80 flex items-center justify-center">
-                              <Loader2 className="w-4 h-4 text-[#B8F36B] animate-spin" />
+                    return (
+                      <div
+                        key={item.id}
+                        className={`rounded-xl border transition-all ${
+                          isEditing
+                            ? "bg-[#141614] border-2 border-[#B8F36B]/60 p-6 space-y-5"
+                            : "bg-[#181A18] border-[#292D28] hover:border-[#3A403A] p-5"
+                        }`}
+                      >
+                        {!isEditing ? (
+                          <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+                            <div className="flex items-center space-x-4 flex-1">
+                              {/* Company Logo / Emblem */}
+                              <div className="w-12 h-12 rounded-xl bg-[#101110] border border-[#2B302B] flex items-center justify-center p-1.5 shrink-0 overflow-hidden relative group">
+                                {item.logoUrl ? (
+                                  <img
+                                    src={item.logoUrl}
+                                    alt={item.company}
+                                    className="w-full h-full object-contain"
+                                  />
+                                ) : (
+                                  <span className="font-mono text-xs font-bold text-[#B8F36B]">
+                                    {item.company.slice(0, 2).toUpperCase()}
+                                  </span>
+                                )}
+                                {isUploading && (
+                                  <div className="absolute inset-0 bg-black/80 flex items-center justify-center">
+                                    <Loader2 className="w-4 h-4 text-[#B8F36B] animate-spin" />
+                                  </div>
+                                )}
+                              </div>
+
+                              <div className="space-y-1">
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <span className="font-bold text-base text-[#F2F2EC]">{item.role}</span>
+                                  <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#101110] text-[#B8F36B] border border-[#262A26]">
+                                    {item.company}
+                                  </span>
+                                  <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#181A18] text-[#999E97]">
+                                    {item.type || "Full-time"}
+                                  </span>
+                                </div>
+                                <p className="text-xs text-[#999E97] line-clamp-1">{item.description}</p>
+                                <div className="text-[11px] font-mono text-[#6B7280]">
+                                  {item.period} • {item.location}
+                                </div>
+                              </div>
                             </div>
-                          )}
-                        </div>
 
-                        <div className="space-y-1">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span className="font-bold text-base text-[#F2F2EC]">{item.role}</span>
-                            <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#101110] text-[#B8F36B] border border-[#262A26]">
-                              {item.company}
-                            </span>
-                            <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#181A18] text-[#999E97]">
-                              {item.type || "Full-time"}
-                            </span>
+                            <div className="flex items-center space-x-2.5 w-full md:w-auto justify-end border-t md:border-t-0 pt-3 md:pt-0 border-[#262A26]">
+                              {/* Edit Button */}
+                              <button
+                                type="button"
+                                onClick={() => handleStartEditExperience(item)}
+                                className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg bg-[#141614] border border-[#2B302B] hover:border-[#B8F36B] text-xs font-mono font-medium text-[#F2F2EC] hover:text-[#B8F36B] transition-all"
+                              >
+                                <Pencil className="w-3.5 h-3.5 text-[#B8F36B]" />
+                                <span>Edit</span>
+                              </button>
+
+                              {/* Upload Logo Button */}
+                              <label className="cursor-pointer inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg bg-[#141614] border border-[#2B302B] hover:border-[#B8F36B] text-xs font-mono text-[#E5E7EB] hover:text-[#B8F36B] transition-all">
+                                <Upload className="w-3.5 h-3.5 text-[#B8F36B]" />
+                                <span>{isUploading ? "Uploading..." : "Upload Logo"}</span>
+                                <input
+                                  type="file"
+                                  accept="image/png, image/jpeg, image/webp, image/svg+xml"
+                                  className="hidden"
+                                  onChange={(e) => {
+                                    const file = e.target.files?.[0];
+                                    if (file) handleUploadExpLogo(item.id, file);
+                                  }}
+                                />
+                              </label>
+
+                              <button
+                                onClick={() => handleDeleteExperience(item.id, item.company)}
+                                className="p-2 rounded-lg text-[#999E97] hover:text-red-400 hover:bg-red-500/10 transition-colors"
+                                title="Delete record"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            </div>
                           </div>
-                          <p className="text-xs text-[#999E97] line-clamp-1">{item.description}</p>
-                          <div className="text-[11px] font-mono text-[#6B7280]">
-                            {item.period} • {item.location}
-                          </div>
-                        </div>
-                      </div>
+                        ) : (
+                          /* INLINE EDIT FORM FOR EXPERIENCE */
+                          <form onSubmit={handleSaveEditExperience} className="space-y-4">
+                            <div className="flex items-center justify-between pb-2 border-b border-[#292D28]">
+                              <span className="text-xs font-mono uppercase font-bold text-[#B8F36B] flex items-center gap-2">
+                                <Pencil className="w-4 h-4" />
+                                <span>Editing Position: {item.role} at {item.company}</span>
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => setEditingExpId(null)}
+                                className="text-xs font-mono text-[#9CA3AF] hover:text-[#F2F2EC] flex items-center gap-1"
+                              >
+                                <X className="w-3.5 h-3.5" />
+                                <span>Cancel</span>
+                              </button>
+                            </div>
 
-                      <div className="flex items-center space-x-3 w-full md:w-auto justify-end border-t md:border-t-0 pt-3 md:pt-0 border-[#262A26]">
-                        {/* Upload Logo Button */}
-                        <label className="cursor-pointer inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg bg-[#141614] border border-[#2B302B] hover:border-[#B8F36B] text-xs font-mono text-[#E5E7EB] hover:text-[#B8F36B] transition-all">
-                          <Upload className="w-3.5 h-3.5 text-[#B8F36B]" />
-                          <span>{isUploading ? "Uploading..." : "Upload Logo"}</span>
-                          <input
-                            type="file"
-                            accept="image/png, image/jpeg, image/webp, image/svg+xml"
-                            className="hidden"
-                            onChange={(e) => {
-                              const file = e.target.files?.[0];
-                              if (file) handleUploadExpLogo(item.id, file);
-                            }}
-                          />
-                        </label>
+                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                              <div className="space-y-1">
+                                <label className="text-[11px] font-mono uppercase text-[#999E97]">
+                                  Company Name *
+                                </label>
+                                <input
+                                  type="text"
+                                  required
+                                  value={editExpForm.company}
+                                  onChange={(e) =>
+                                    setEditExpForm({ ...editExpForm, company: e.target.value })
+                                  }
+                                  className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
+                                />
+                              </div>
 
-                        <button
-                          onClick={() => handleDeleteExperience(item.id, item.company)}
-                          className="p-2 rounded-lg text-[#999E97] hover:text-red-400 hover:bg-red-500/10 transition-colors"
-                          title="Delete record"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
+                              <div className="space-y-1">
+                                <label className="text-[11px] font-mono uppercase text-[#999E97]">
+                                  Role Title *
+                                </label>
+                                <input
+                                  type="text"
+                                  required
+                                  value={editExpForm.role}
+                                  onChange={(e) =>
+                                    setEditExpForm({ ...editExpForm, role: e.target.value })
+                                  }
+                                  className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
+                                />
+                              </div>
+
+                              <div className="space-y-1">
+                                <label className="text-[11px] font-mono uppercase text-[#999E97]">
+                                  Position Type *
+                                </label>
+                                <select
+                                  value={editExpForm.type}
+                                  onChange={(e) =>
+                                    setEditExpForm({ ...editExpForm, type: e.target.value })
+                                  }
+                                  className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
+                                >
+                                  <option value="Full-time">Full-time Role</option>
+                                  <option value="Internship">Internship</option>
+                                  <option value="Contract">Contract / Project</option>
+                                </select>
+                              </div>
+                            </div>
+
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                              <div className="space-y-1">
+                                <label className="text-[11px] font-mono uppercase text-[#999E97]">
+                                  Period *
+                                </label>
+                                <input
+                                  type="text"
+                                  required
+                                  value={editExpForm.period}
+                                  onChange={(e) =>
+                                    setEditExpForm({ ...editExpForm, period: e.target.value })
+                                  }
+                                  className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
+                                />
+                              </div>
+
+                              <div className="space-y-1">
+                                <label className="text-[11px] font-mono uppercase text-[#999E97]">
+                                  Location
+                                </label>
+                                <input
+                                  type="text"
+                                  value={editExpForm.location}
+                                  onChange={(e) =>
+                                    setEditExpForm({ ...editExpForm, location: e.target.value })
+                                  }
+                                  className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
+                                />
+                              </div>
+                            </div>
+
+                            <div className="space-y-1">
+                              <label className="text-[11px] font-mono uppercase text-[#999E97]">
+                                Role Description *
+                              </label>
+                              <textarea
+                                rows={2}
+                                required
+                                value={editExpForm.description}
+                                onChange={(e) =>
+                                  setEditExpForm({ ...editExpForm, description: e.target.value })
+                                }
+                                className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
+                              />
+                            </div>
+
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                              <div className="space-y-1">
+                                <label className="text-[11px] font-mono uppercase text-[#999E97]">
+                                  Technologies (comma-separated)
+                                </label>
+                                <input
+                                  type="text"
+                                  value={editExpForm.technologies}
+                                  onChange={(e) =>
+                                    setEditExpForm({ ...editExpForm, technologies: e.target.value })
+                                  }
+                                  className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
+                                />
+                              </div>
+
+                              <div className="space-y-1">
+                                <label className="text-[11px] font-mono uppercase text-[#999E97]">
+                                  Company Logo URL
+                                </label>
+                                <input
+                                  type="text"
+                                  value={editExpForm.logoUrl}
+                                  onChange={(e) =>
+                                    setEditExpForm({ ...editExpForm, logoUrl: e.target.value })
+                                  }
+                                  className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
+                                />
+                              </div>
+                            </div>
+
+                            <div className="space-y-1">
+                              <label className="text-[11px] font-mono uppercase text-[#999E97]">
+                                Key Contributions (one per line)
+                              </label>
+                              <textarea
+                                rows={2}
+                                value={editExpForm.keyContributions}
+                                onChange={(e) =>
+                                  setEditExpForm({
+                                    ...editExpForm,
+                                    keyContributions: e.target.value,
+                                  })
+                                }
+                                className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
+                              />
+                            </div>
+
+                            <div className="flex justify-end space-x-3 pt-2">
+                              <button
+                                type="button"
+                                onClick={() => setEditingExpId(null)}
+                                className="px-4 py-2 rounded-lg bg-[#181A18] border border-[#292D28] text-xs font-mono text-[#D1D5DB] hover:text-[#F2F2EC]"
+                              >
+                                Cancel
+                              </button>
+                              <button
+                                type="submit"
+                                className="px-6 py-2 rounded-lg bg-[#B8F36B] text-[#101110] text-xs font-mono font-bold hover:brightness-105 flex items-center space-x-1.5"
+                              >
+                                <Save className="w-3.5 h-3.5" />
+                                <span>Save Changes</span>
+                              </button>
+                            </div>
+                          </form>
+                        )}
                       </div>
-                    </div>
-                  );
-                })}
+                    );
+                  })}
               </div>
             </div>
           </div>
         )}
 
-        {/* TAB 4: PROFILE METADATA */}
+        {/* ============================================================== */}
+        {/* TAB 4: CERTIFICATIONS & AWARDS MANAGEMENT & EDITING */}
+        {/* ============================================================== */}
+        {activeTab === "certifications" && (
+          <div className="space-y-8">
+            {/* Add Certification Form */}
+            <form
+              onSubmit={handleAddCertification}
+              className="p-6 rounded-xl bg-[#181A18] border border-[#292D28] space-y-4"
+            >
+              <h2 className="text-sm font-mono uppercase font-semibold text-[#F2F2EC] flex items-center space-x-2">
+                <Plus className="w-4 h-4 text-[#B8F36B]" />
+                <span>Add Certification or Award</span>
+              </h2>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-1">
+                  <label className="text-[11px] font-mono uppercase text-[#999E97]">
+                    Certification / Award Name *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. Google Cloud Certified Professional Cloud Architect"
+                    value={newCert.name}
+                    onChange={(e) => setNewCert({ ...newCert, name: e.target.value })}
+                    className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-[11px] font-mono uppercase text-[#999E97]">
+                    Issuer *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. Google Cloud / AWS / IEEE"
+                    value={newCert.issuer}
+                    onChange={(e) => setNewCert({ ...newCert, issuer: e.target.value })}
+                    className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div className="space-y-1">
+                  <label className="text-[11px] font-mono uppercase text-[#999E97]">
+                    Issued Period
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. 2024 or Dec 2024"
+                    value={newCert.issued}
+                    onChange={(e) => setNewCert({ ...newCert, issued: e.target.value })}
+                    className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-[11px] font-mono uppercase text-[#999E97]">
+                    Credential ID
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. GCP-PCA-99482"
+                    value={newCert.credentialId}
+                    onChange={(e) => setNewCert({ ...newCert, credentialId: e.target.value })}
+                    className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-[11px] font-mono uppercase text-[#999E97]">
+                    Badge Tag
+                  </label>
+                  <select
+                    value={newCert.badge}
+                    onChange={(e) => setNewCert({ ...newCert, badge: e.target.value })}
+                    className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
+                  >
+                    <option value="GCP">GCP</option>
+                    <option value="AWS">AWS</option>
+                    <option value="Award">Award</option>
+                    <option value="Hackathon">Hackathon</option>
+                    <option value="GATE">GATE</option>
+                    <option value="Other">Other</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-[11px] font-mono uppercase text-[#999E97]">
+                  Verification URL / Certificate Link *
+                </label>
+                <input
+                  type="url"
+                  required
+                  placeholder="https://google.accredible.com/... or https://..."
+                  value={newCert.verificationUrl}
+                  onChange={(e) => setNewCert({ ...newCert, verificationUrl: e.target.value })}
+                  className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
+                />
+              </div>
+
+              <button
+                type="submit"
+                className="py-2.5 px-6 rounded-lg bg-[#B8F36B] text-[#101110] text-xs font-mono font-bold hover:brightness-105 transition-all flex items-center space-x-2"
+              >
+                <Plus className="w-4 h-4" />
+                <span>Save Certification</span>
+              </button>
+            </form>
+
+            {/* Existing Certifications List */}
+            {profile && profile.certifications && (
+              <div className="space-y-4">
+                <div className="text-xs font-mono uppercase tracking-wider text-[#999E97] font-semibold">
+                  Verified Certifications &amp; Honors ({profile.certifications.length})
+                </div>
+
+                <div className="grid grid-cols-1 gap-4">
+                  {profile.certifications.map((c) => {
+                    const isEditing = editingCertId === c.id;
+
+                    return (
+                      <div
+                        key={c.id}
+                        className={`rounded-xl border transition-all ${
+                          isEditing
+                            ? "bg-[#141614] border-2 border-[#B8F36B]/60 p-6 space-y-4"
+                            : "bg-[#181A18] border-[#292D28] hover:border-[#3A403A] p-5"
+                        }`}
+                      >
+                        {!isEditing ? (
+                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                            <div className="space-y-1">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span className="font-bold text-base text-[#F2F2EC]">{c.name}</span>
+                                <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#101110] text-[#B8F36B] border border-[#262A26]">
+                                  {c.badge || "Verified"}
+                                </span>
+                              </div>
+                              <p className="text-xs text-[#999E97]">
+                                {c.issuer} • {c.issued} • ID: {c.credentialId}
+                              </p>
+                              <a
+                                href={c.verificationUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-xs font-mono text-[#B8F36B] hover:underline inline-flex items-center gap-1"
+                              >
+                                <span>Verify Credential</span>
+                                <ExternalLink className="w-3 h-3" />
+                              </a>
+                            </div>
+
+                            <div className="flex items-center space-x-2.5">
+                              <button
+                                type="button"
+                                onClick={() => handleStartEditCert(c)}
+                                className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg bg-[#141614] border border-[#2B302B] hover:border-[#B8F36B] text-xs font-mono text-[#F2F2EC] hover:text-[#B8F36B] transition-all"
+                              >
+                                <Pencil className="w-3.5 h-3.5 text-[#B8F36B]" />
+                                <span>Edit</span>
+                              </button>
+
+                              <button
+                                onClick={() => handleDeleteCert(c.id, c.name)}
+                                className="p-2 rounded-lg text-[#999E97] hover:text-red-400 hover:bg-red-500/10 transition-colors"
+                                title="Delete certification"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            </div>
+                          </div>
+                        ) : (
+                          /* INLINE EDIT CERTIFICATION */
+                          <form onSubmit={handleSaveEditCert} className="space-y-4">
+                            <div className="flex items-center justify-between pb-2 border-b border-[#292D28]">
+                              <span className="text-xs font-mono uppercase font-bold text-[#B8F36B] flex items-center gap-2">
+                                <Pencil className="w-4 h-4" />
+                                <span>Editing Certification: {c.name}</span>
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => setEditingCertId(null)}
+                                className="text-xs font-mono text-[#9CA3AF] hover:text-[#F2F2EC] flex items-center gap-1"
+                              >
+                                <X className="w-3.5 h-3.5" />
+                                <span>Cancel</span>
+                              </button>
+                            </div>
+
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                              <div className="space-y-1">
+                                <label className="text-[11px] font-mono uppercase text-[#999E97]">
+                                  Name *
+                                </label>
+                                <input
+                                  type="text"
+                                  required
+                                  value={editCertForm.name}
+                                  onChange={(e) =>
+                                    setEditCertForm({ ...editCertForm, name: e.target.value })
+                                  }
+                                  className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
+                                />
+                              </div>
+
+                              <div className="space-y-1">
+                                <label className="text-[11px] font-mono uppercase text-[#999E97]">
+                                  Issuer *
+                                </label>
+                                <input
+                                  type="text"
+                                  required
+                                  value={editCertForm.issuer}
+                                  onChange={(e) =>
+                                    setEditCertForm({ ...editCertForm, issuer: e.target.value })
+                                  }
+                                  className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
+                                />
+                              </div>
+                            </div>
+
+                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                              <div className="space-y-1">
+                                <label className="text-[11px] font-mono uppercase text-[#999E97]">
+                                  Issued Period
+                                </label>
+                                <input
+                                  type="text"
+                                  value={editCertForm.issued}
+                                  onChange={(e) =>
+                                    setEditCertForm({ ...editCertForm, issued: e.target.value })
+                                  }
+                                  className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
+                                />
+                              </div>
+
+                              <div className="space-y-1">
+                                <label className="text-[11px] font-mono uppercase text-[#999E97]">
+                                  Credential ID
+                                </label>
+                                <input
+                                  type="text"
+                                  value={editCertForm.credentialId}
+                                  onChange={(e) =>
+                                    setEditCertForm({ ...editCertForm, credentialId: e.target.value })
+                                  }
+                                  className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
+                                />
+                              </div>
+
+                              <div className="space-y-1">
+                                <label className="text-[11px] font-mono uppercase text-[#999E97]">
+                                  Badge Tag
+                                </label>
+                                <select
+                                  value={editCertForm.badge}
+                                  onChange={(e) =>
+                                    setEditCertForm({ ...editCertForm, badge: e.target.value })
+                                  }
+                                  className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
+                                >
+                                  <option value="GCP">GCP</option>
+                                  <option value="AWS">AWS</option>
+                                  <option value="Award">Award</option>
+                                  <option value="Hackathon">Hackathon</option>
+                                  <option value="GATE">GATE</option>
+                                  <option value="Other">Other</option>
+                                </select>
+                              </div>
+                            </div>
+
+                            <div className="space-y-1">
+                              <label className="text-[11px] font-mono uppercase text-[#999E97]">
+                                Verification URL *
+                              </label>
+                              <input
+                                type="url"
+                                required
+                                value={editCertForm.verificationUrl}
+                                onChange={(e) =>
+                                  setEditCertForm({
+                                    ...editCertForm,
+                                    verificationUrl: e.target.value,
+                                  })
+                                }
+                                className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
+                              />
+                            </div>
+
+                            <div className="flex justify-end space-x-3 pt-2">
+                              <button
+                                type="button"
+                                onClick={() => setEditingCertId(null)}
+                                className="px-4 py-2 rounded-lg bg-[#181A18] border border-[#292D28] text-xs font-mono text-[#D1D5DB] hover:text-[#F2F2EC]"
+                              >
+                                Cancel
+                              </button>
+                              <button
+                                type="submit"
+                                className="px-6 py-2 rounded-lg bg-[#B8F36B] text-[#101110] text-xs font-mono font-bold hover:brightness-105 flex items-center space-x-1.5"
+                              >
+                                <Save className="w-3.5 h-3.5" />
+                                <span>Save Changes</span>
+                              </button>
+                            </div>
+                          </form>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ============================================================== */}
+        {/* TAB 5: PROFILE METADATA & EDITING */}
+        {/* ============================================================== */}
         {activeTab === "profile" && (
           <form
             onSubmit={handleUpdateProfile}
             className="p-6 rounded-xl bg-[#181A18] border border-[#292D28] space-y-5"
           >
-            <h2 className="text-sm font-mono uppercase font-semibold text-[#F2F2EC]">
-              Update Profile Information
-            </h2>
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-mono uppercase font-semibold text-[#F2F2EC]">
+                Update Profile Information &amp; Bio
+              </h2>
+              <span className="text-[11px] font-mono text-[#B8F36B]">
+                Changes sync live to homepage &amp; RAG
+              </span>
+            </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div className="space-y-1">
                 <label className="text-[11px] font-mono uppercase text-[#999E97]">
-                  Status Indicator Badge
+                  Full Name
                 </label>
                 <input
                   type="text"
-                  value={profileForm.statusIndicator}
+                  value={profileForm.name}
+                  onChange={(e) => setProfileForm({ ...profileForm, name: e.target.value })}
+                  className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-[11px] font-mono uppercase text-[#999E97]">
+                  Current Title / Role
+                </label>
+                <input
+                  type="text"
+                  value={profileForm.currentRole}
                   onChange={(e) =>
-                    setProfileForm({ ...profileForm, statusIndicator: e.target.value })
+                    setProfileForm({ ...profileForm, currentRole: e.target.value })
                   }
                   className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
                 />
@@ -1237,7 +2365,24 @@ export default function AdminPortalPage() {
 
               <div className="space-y-1">
                 <label className="text-[11px] font-mono uppercase text-[#999E97]">
-                  Professional Headline
+                  Status Indicator Badge
+                </label>
+                <input
+                  type="text"
+                  placeholder="online / Open to Select Roles"
+                  value={profileForm.statusIndicator}
+                  onChange={(e) =>
+                    setProfileForm({ ...profileForm, statusIndicator: e.target.value })
+                  }
+                  className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-1">
+                <label className="text-[11px] font-mono uppercase text-[#999E97]">
+                  Professional Headline / Tagline
                 </label>
                 <input
                   type="text"
@@ -1246,11 +2391,35 @@ export default function AdminPortalPage() {
                   className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
                 />
               </div>
+
+              <div className="space-y-1">
+                <label className="text-[11px] font-mono uppercase text-[#999E97]">
+                  Location &amp; Experience
+                </label>
+                <div className="grid grid-cols-2 gap-2">
+                  <input
+                    type="text"
+                    placeholder="India"
+                    value={profileForm.location}
+                    onChange={(e) => setProfileForm({ ...profileForm, location: e.target.value })}
+                    className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
+                  />
+                  <input
+                    type="text"
+                    placeholder="2.5+ Years"
+                    value={profileForm.yearsOfExperience}
+                    onChange={(e) =>
+                      setProfileForm({ ...profileForm, yearsOfExperience: e.target.value })
+                    }
+                    className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
+                  />
+                </div>
+              </div>
             </div>
 
             <div className="space-y-1">
               <label className="text-[11px] font-mono uppercase text-[#999E97]">
-                Executive Summary
+                Executive Summary (About Me)
               </label>
               <textarea
                 rows={3}
@@ -1274,7 +2443,7 @@ export default function AdminPortalPage() {
               />
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
               <div className="space-y-1">
                 <label className="text-[11px] font-mono uppercase text-[#999E97]">
                   Email Address
@@ -1310,11 +2479,23 @@ export default function AdminPortalPage() {
                   className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
                 />
               </div>
+
+              <div className="space-y-1">
+                <label className="text-[11px] font-mono uppercase text-[#999E97]">
+                  Resume File Path
+                </label>
+                <input
+                  type="text"
+                  value={profileForm.resumeUrl}
+                  onChange={(e) => setProfileForm({ ...profileForm, resumeUrl: e.target.value })}
+                  className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
+                />
+              </div>
             </div>
 
             <button
               type="submit"
-              className="py-2.5 px-6 rounded-lg bg-[#B8F36B] text-[#101110] text-xs font-mono font-medium hover:brightness-105 transition-all flex items-center space-x-2"
+              className="py-2.5 px-6 rounded-lg bg-[#B8F36B] text-[#101110] text-xs font-mono font-bold hover:brightness-105 transition-all flex items-center space-x-2"
             >
               <Save className="w-4 h-4" />
               <span>Save &amp; Update Live Website</span>
@@ -1322,7 +2503,9 @@ export default function AdminPortalPage() {
           </form>
         )}
 
-        {/* TAB 4: VISITOR INBOX */}
+        {/* ============================================================== */}
+        {/* TAB 6: VISITOR INBOX */}
+        {/* ============================================================== */}
         {activeTab === "messages" && (
           <div className="space-y-4">
             <div className="text-xs font-mono uppercase tracking-wider text-[#999E97]">

@@ -14,8 +14,8 @@ from app.models.db_models import (
     ProfileModel, ProjectModel, SkillModel, ExperienceModel, CertificationModel, ContactMessageModel
 )
 from app.schemas.profile_schemas import (
-    AdminAuthRequest, CreateProjectRequest, UpdateProjectRequest, CreateSkillRequest,
-    CreateCertificationRequest, UpdateProfileRequest, CreateExperienceRequest, UpdateExperienceRequest
+    AdminAuthRequest, CreateProjectRequest, UpdateProjectRequest, CreateSkillRequest, UpdateSkillRequest,
+    CreateCertificationRequest, UpdateCertificationRequest, UpdateProfileRequest, CreateExperienceRequest, UpdateExperienceRequest
 )
 
 router = APIRouter(prefix="/api/admin", tags=["Admin Management"])
@@ -96,6 +96,8 @@ async def update_project(
     
     if p.title is not None:
         proj.title = p.title
+    if p.slug is not None:
+        proj.slug = p.slug
     if p.tagline is not None:
         proj.tagline = p.tagline
     if p.category is not None:
@@ -106,6 +108,12 @@ async def update_project(
         proj.architecture = p.architecture
     if p.technologies is not None:
         proj.technologies = p.technologies
+    if p.challenges is not None:
+        proj.challenges = p.challenges
+    if p.decisions is not None:
+        proj.decisions = p.decisions
+    if p.highlights is not None:
+        proj.highlights = p.highlights
     if p.githubUrl is not None:
         proj.github_url = p.githubUrl
     if p.liveUrl is not None:
@@ -245,6 +253,30 @@ async def add_skill(
     await db.commit()
     await db.refresh(new_skill)
     return {"success": True, "skill_id": new_skill.id}
+
+@router.put("/skills")
+async def update_skill(
+    s: UpdateSkillRequest,
+    db: AsyncSession = Depends(get_db),
+    authorized: bool = Depends(verify_admin_key)
+):
+    existing = await db.execute(select(SkillModel).where(SkillModel.name == s.oldName))
+    skills = existing.scalars().all()
+    if not skills:
+        raise HTTPException(status_code=404, detail=f"Skill '{s.oldName}' not found")
+    for skill in skills:
+        skill.name = s.newName.strip()
+        if s.category:
+            skill.category = s.category.strip()
+    await db.commit()
+    
+    try:
+        from app.services.chatbot_service import reload_rag_knowledge_base
+        reload_rag_knowledge_base()
+    except Exception:
+        pass
+        
+    return {"success": True, "message": f"Updated skill '{s.oldName}' to '{s.newName}'"}
 
 @router.delete("/skills/{skill_name}")
 async def delete_skill(
@@ -419,6 +451,37 @@ async def add_certification(
     await db.commit()
     return {"success": True, "cert_id": new_cert.id}
 
+@router.put("/certifications/{cert_id}")
+async def update_certification(
+    cert_id: str,
+    c: UpdateCertificationRequest,
+    db: AsyncSession = Depends(get_db),
+    authorized: bool = Depends(verify_admin_key)
+):
+    existing = await db.execute(select(CertificationModel).where(CertificationModel.id == cert_id))
+    cert = existing.scalars().first()
+    if not cert:
+        raise HTTPException(status_code=404, detail="Certification not found")
+        
+    if c.name is not None:
+        cert.name = c.name
+    if c.issuer is not None:
+        cert.issuer = c.issuer
+    if c.issued is not None:
+        cert.issued = c.issued
+    if c.credentialId is not None:
+        cert.credential_id = c.credentialId
+    if c.verificationUrl is not None:
+        cert.verification_url = c.verificationUrl
+    if c.status is not None:
+        cert.status = c.status
+    if c.badge is not None:
+        cert.badge = c.badge
+        
+    await db.commit()
+    await db.refresh(cert)
+    return {"success": True, "certification_id": cert.id}
+
 @router.delete("/certifications/{cert_id}")
 async def delete_certification(
     cert_id: str,
@@ -445,8 +508,16 @@ async def update_profile(
     if not profile:
         raise HTTPException(status_code=404, detail="Profile not found")
     
+    if p.name is not None:
+        profile.name = p.name
     if p.headline is not None:
         profile.headline = p.headline
+    if p.currentRole is not None:
+        profile.current_role = p.currentRole
+    if p.location is not None:
+        profile.location = p.location
+    if p.yearsOfExperience is not None:
+        profile.years_of_experience = p.yearsOfExperience
     if p.statusIndicator is not None:
         profile.status_indicator = p.statusIndicator
     if p.summary is not None:
@@ -463,6 +534,13 @@ async def update_profile(
         profile.resume_url = p.resumeUrl
 
     await db.commit()
+    
+    try:
+        from app.services.chatbot_service import reload_rag_knowledge_base
+        reload_rag_knowledge_base()
+    except Exception:
+        pass
+        
     return {"success": True, "message": "Profile updated successfully"}
 
 # View Contact Messages
