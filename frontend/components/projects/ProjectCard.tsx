@@ -15,7 +15,7 @@ export function ProjectCard({ project }: ProjectCardProps) {
   return (
     <div className="rounded-2xl border border-[#262A26] bg-[#141614] hover:border-[#B8F36B]/60 transition-all duration-300 flex flex-col overflow-hidden group shadow-lg shadow-black/30">
       {/* Card Content Flow */}
-      <div className="p-6 sm:p-8 space-y-6">
+      <div className="p-6 sm:p-7 space-y-4">
         <div className="flex items-center justify-between">
           <span className="font-mono text-sm uppercase px-3.5 py-1.5 rounded-full bg-[#181A18] text-[#B8F36B] border border-[#2B302B] font-bold">
             {project.category}
