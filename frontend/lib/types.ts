@@ -1,0 +1,143 @@
+export interface ContactInfo {
+  email: string;
+  linkedin: string;
+  github: string;
+  resumeUrl: string;
+}
+
+export interface BeliefItem {
+  number: string;
+  title: string;
+  description: string;
+}
+
+export interface SpotlightProject {
+  name: string;
+  summary: string;
+  highlights: string[];
+}
+
+export interface Experience {
+  id: string;
+  company: string;
+  role: string;
+  period: string;
+  location: string;
+  type: string;
+  description: string;
+  technologies: string[];
+  keyContributions: string[];
+  spotlightProject?: SpotlightProject;
+  logoUrl?: string;
+}
+
+export interface Project {
+  id: string;
+  slug: string;
+  title: string;
+  tagline: string;
+  category: string;
+  featured: boolean;
+  problem: string;
+  architecture: string;
+  technologies: string[];
+  challenges: string[];
+  decisions: string[];
+  highlights: string[];
+  githubUrl?: string;
+  liveUrl?: string;
+  imageUrl?: string;
+}
+
+export interface Certification {
+  id: string;
+  name: string;
+  issuer: string;
+  issued: string;
+  credentialId: string;
+  verificationUrl: string;
+  status: string;
+  badge?: string;
+  imageUrl?: string;
+}
+
+export interface Education {
+  institution: string;
+  program: string;
+  degree: string;
+  period: string;
+  status: string;
+  details: string;
+}
+
+export interface Achievement {
+  title: string;
+  rank: string;
+  description: string;
+  verificationUrl?: string;
+  imageUrl?: string;
+}
+
+export interface CurrentlyExploringItem {
+  topic: string;
+  focus: string;
+}
+
+export interface AthleticPursuit {
+  id: string;
+  title: string;
+  category: string;
+  routine: string;
+  description: string;
+  mindset: string;
+}
+
+export interface EngineeringProfileLink {
+  id: string;
+  name: string;
+  handle: string;
+  url: string;
+  category: string;
+  badgeText?: string;
+}
+
+export interface Profile {
+  name: string;
+  headline: string;
+  currentRole: string;
+  location: string;
+  statusIndicator: string;
+  yearsOfExperience: string;
+  summary: string;
+  careerDirection: string;
+  avatarUrl?: string;
+  contacts: ContactInfo;
+  beliefs: BeliefItem[];
+  experiences: Experience[];
+  internships?: Experience[];
+  projects: Project[];
+  skills: Record<string, string[]>;
+  education: Education[];
+  achievements: Achievement[];
+  certifications: Certification[];
+  currentlyExploring: CurrentlyExploringItem[];
+  athleticPursuits: AthleticPursuit[];
+  profileLinks: EngineeringProfileLink[];
+}
+
+export interface ChatMessage {
+  id: string;
+  role: "user" | "assistant";
+  content: string;
+  provider?: string;
+  sources?: string[];
+  timestamp: string;
+}
+
+export interface ContactFormData {
+  name: string;
+  email: string;
+  subject: string;
+  message: string;
+  honeypot?: string;
+}

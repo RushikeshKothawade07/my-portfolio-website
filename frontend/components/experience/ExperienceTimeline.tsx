@@ -1,0 +1,223 @@
+"use client";
+
+import { Experience } from "../../lib/types";
+import { Calendar, MapPin, Sparkles, CheckCircle2 } from "lucide-react";
+
+interface ExperienceTimelineProps {
+  experiences: Experience[];
+  internships?: Experience[];
+}
+
+function CompanyLogo({ company, logoUrl }: { company: string; logoUrl?: string }) {
+  if (logoUrl) {
+    return (
+      <div className="min-w-[115px] sm:min-w-[130px] h-10 px-2.5 rounded-xl bg-[#141614] border border-[#2B302B] flex items-center justify-center shrink-0 overflow-hidden shadow-inner group-hover:border-[#B8F36B]/60 transition-colors">
+        <img src={logoUrl} alt={company} className="max-h-7 max-w-full object-contain" />
+      </div>
+    );
+  }
+
+  const isDeloitte = company.toLowerCase().includes("deloitte");
+  const isDigitalMain = company.toLowerCase().includes("digitalmain");
+
+  if (isDeloitte) {
+    return (
+      <div className="min-w-[115px] sm:min-w-[130px] h-10 px-3.5 rounded-xl bg-[#101110] border border-[#2B302B] flex items-center justify-center shrink-0 shadow-md group-hover:border-[#86BC25]/70 transition-all">
+        <span className="font-bold text-sm tracking-tight text-[#FFFFFF] font-sans flex items-baseline select-none">
+          Deloitte<span className="text-[#86BC25] text-base font-black ml-0.5 leading-none">●</span>
+        </span>
+      </div>
+    );
+  }
+
+  if (isDigitalMain) {
+    return (
+      <div className="min-w-[115px] sm:min-w-[130px] h-10 px-3 rounded-xl bg-[#101110] border border-[#2B302B] flex items-center justify-center shrink-0 shadow-md group-hover:border-[#B8F36B]/70 transition-all">
+        <span className="font-mono font-bold text-xs text-[#B8F36B] tracking-tight select-none">
+          DigitalMain
+        </span>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-w-[115px] sm:min-w-[130px] h-10 px-3 rounded-xl bg-[#101110] border border-[#2B302B] flex items-center justify-center shrink-0 text-xs font-mono font-bold text-[#E5E7EB] truncate">
+      {company}
+    </div>
+  );
+}
+
+export function ExperienceTimeline({ experiences, internships }: ExperienceTimelineProps) {
+  return (
+    <section id="experience" className="py-24 border-t border-[#232723]">
+      <div className="max-w-6xl mx-auto px-6">
+        {/* Section Header */}
+        <div className="mb-14">
+          <div className="font-mono text-sm uppercase tracking-widest text-[#B8F36B] font-bold mb-2">
+            03 / PROFESSIONAL TIMELINE
+          </div>
+          <h2 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-[#FFFFFF]">
+            Experience in Production AI
+          </h2>
+        </div>
+
+        {/* Editorial Timeline */}
+        <div className="relative border-l border-[#2B302B] ml-3 sm:ml-6 pl-6 sm:pl-10 space-y-14">
+          {experiences.map((exp) => (
+            <div key={exp.id} className="relative group">
+              {/* Timeline marker */}
+              <div className="absolute -left-[31px] sm:-left-[47px] top-1.5 w-3.5 h-3.5 rounded-full bg-[#0C0D0C] border-2 border-[#B8F36B] group-hover:scale-125 transition-transform" />
+
+              <div className="space-y-5">
+                {/* Header */}
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="flex items-center space-x-3.5">
+                    <CompanyLogo company={exp.company} logoUrl={exp.logoUrl} />
+                    <div>
+                      <h3 className="text-2xl sm:text-3xl font-extrabold text-[#FFFFFF]">
+                        {exp.role}
+                      </h3>
+                      <div className="text-lg font-bold text-[#B8F36B] font-mono mt-0.5">
+                        {exp.company}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center space-x-3 text-sm font-mono text-[#D1D5DB]">
+                    <span className="flex items-center space-x-1">
+                      <Calendar className="w-4 h-4 text-[#B8F36B]" />
+                      <span>{exp.period}</span>
+                    </span>
+                    <span>•</span>
+                    <span className="flex items-center space-x-1">
+                      <MapPin className="w-4 h-4 text-[#B8F36B]" />
+                      <span>{exp.location}</span>
+                    </span>
+                  </div>
+                </div>
+
+                {/* Description */}
+                <p className="text-lg sm:text-xl text-[#F9FAFB] leading-relaxed">
+                  {exp.description}
+                </p>
+
+                {/* Key Contributions - Clean & Minimal */}
+                {exp.keyContributions && exp.keyContributions.length > 0 && (
+                  <div className="space-y-2 pt-1">
+                    <ul className="space-y-2.5">
+                      {exp.keyContributions.slice(0, 3).map((kc, i) => (
+                        <li key={i} className="flex items-start space-x-3 text-base sm:text-lg text-[#F3F4F6] leading-relaxed">
+                          <CheckCircle2 className="w-5 h-5 text-[#B8F36B] shrink-0 mt-1" />
+                          <span>{kc}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                {/* Spotlight Initiative (e.g. BidCraft at Deloitte) */}
+                {exp.spotlightProject && (
+                  <div className="p-7 rounded-2xl border border-[#B8F36B]/30 bg-[#141614] space-y-4 mt-2 shadow-lg shadow-black/30">
+                    <div className="flex items-center space-x-2 text-sm font-mono text-[#B8F36B] font-bold">
+                      <Sparkles className="w-4 h-4" />
+                      <span>SPOTLIGHT: {exp.spotlightProject.name}</span>
+                    </div>
+                    <p className="text-base sm:text-lg text-[#FFFFFF] leading-relaxed">
+                      {exp.spotlightProject.summary}
+                    </p>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                      {exp.spotlightProject.highlights.map((hl, i) => (
+                        <div key={i} className="text-sm sm:text-base font-mono text-[#FFFFFF] flex items-start space-x-2">
+                          <span className="text-[#B8F36B] font-bold">›</span>
+                          <span>{hl}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Technologies used */}
+                <div className="flex flex-wrap gap-2.5 pt-1">
+                  {exp.technologies.map((t) => (
+                    <span
+                      key={t}
+                      className="px-3.5 py-1.5 rounded-md bg-[#161816] border border-[#2B302B] text-sm font-mono text-[#F3F4F6] hover:text-[#B8F36B] hover:border-[#B8F36B]/40 transition-colors"
+                    >
+                      {t}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Dedicated Internships Section */}
+        {internships && internships.length > 0 && (
+          <div className="mt-20 pt-14 border-t border-[#232723] space-y-8">
+            <div className="flex items-center space-x-3">
+              <span className="font-mono text-xs uppercase tracking-widest text-[#B8F36B] font-bold px-3 py-1 rounded-full bg-[#181A18] border border-[#2B302B]">
+                EARLY ROLES &amp; INTERNSHIPS
+              </span>
+              <div className="h-[1px] flex-1 bg-[#232723]" />
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {internships.map((intern) => (
+                <div
+                  key={intern.id}
+                  className="p-7 rounded-2xl bg-[#141614] border border-[#262A26] hover:border-[#B8F36B]/40 transition-all space-y-4 shadow-lg shadow-black/30"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-center space-x-3">
+                      <CompanyLogo company={intern.company} logoUrl={intern.logoUrl} />
+                      <div>
+                        <h4 className="text-xl font-bold text-[#FFFFFF]">
+                          {intern.role}
+                        </h4>
+                        <div className="text-base font-mono text-[#B8F36B] font-semibold mt-0.5">
+                          {intern.company}
+                        </div>
+                      </div>
+                    </div>
+                    <span className="text-xs font-mono px-3 py-1 rounded-full bg-[#181A18] text-[#D1D5DB] border border-[#262A26] shrink-0">
+                      {intern.period}
+                    </span>
+                  </div>
+
+                  <p className="text-base text-[#E5E7EB] leading-relaxed">
+                    {intern.description}
+                  </p>
+
+                  {intern.keyContributions && intern.keyContributions.length > 0 && (
+                    <ul className="space-y-1.5 pt-1">
+                      {intern.keyContributions.slice(0, 2).map((kc, i) => (
+                        <li key={i} className="text-sm font-mono text-[#D1D5DB] flex items-start space-x-2">
+                          <span className="text-[#B8F36B]">›</span>
+                          <span>{kc}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+
+                  {intern.technologies && intern.technologies.length > 0 && (
+                    <div className="flex flex-wrap gap-2 pt-2 border-t border-[#262A26]">
+                      {intern.technologies.map((t) => (
+                        <span
+                          key={t}
+                          className="px-2.5 py-1 rounded bg-[#181A18] text-xs font-mono text-[#9CA3AF] border border-[#222622]"
+                        >
+                          {t}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}

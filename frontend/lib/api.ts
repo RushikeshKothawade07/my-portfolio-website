@@ -1,0 +1,289 @@
+import { Profile, Project, ContactFormData } from "./types";
+import { initialProfile } from "../data/initialProfile";
+
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8001";
+
+export async function getProfile(): Promise<Profile> {
+  try {
+    const res = await fetch(`${API_BASE}/api/profile`, {
+      next: { revalidate: 30 },
+    });
+    if (!res.ok) throw new Error("API error");
+    const data = await res.json();
+    return data;
+  } catch (err) {
+    // Graceful fallback to rich local profile
+    return initialProfile;
+  }
+}
+
+export async function getProjectBySlug(slug: string): Promise<Project | null> {
+  try {
+    const res = await fetch(`${API_BASE}/api/projects/${slug}`, {
+      next: { revalidate: 30 },
+    });
+    if (res.ok) {
+      return await res.json();
+    }
+  } catch (err) {
+    // ignore
+  }
+
+  // Fallback to local data
+  const found = initialProfile.projects.find((p) => p.slug === slug || p.id === slug);
+  return found || null;
+}
+
+export async function sendChatMessage(
+  message: string,
+  history: { role: string; content: string }[] = []
+): Promise<{ reply: string; provider: string; sources?: string[] }> {
+  try {
+    const res = await fetch(`${API_BASE}/api/chat`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ message, history }),
+    });
+    if (!res.ok) {
+      const errData = await res.json().catch(() => ({}));
+      throw new Error(errData.detail || "Error connecting to assistant");
+    }
+    return await res.json();
+  } catch (err: any) {
+    // If backend is momentarily unreachable, use grounded fallback answer
+    return {
+      reply:
+        "Rushikesh Kothawade is an AI Engineer at Deloitte with 2.5+ years of experience in Generative AI, LangGraph multi-agent workflows, and RAG architectures. He holds certifications from Google Cloud and AWS and is pursuing an M.Tech at BITS Pilani.",
+      provider: "local-client-fallback",
+      sources: ["Profile Cache"],
+    };
+  }
+}
+
+export async function sendContactForm(
+  data: ContactFormData
+): Promise<{ success: boolean; message: string }> {
+  try {
+    const res = await fetch(`${API_BASE}/api/contact`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      return {
+        success: false,
+        message: err.detail || "Unable to send message. Please try again.",
+      };
+    }
+    return await res.json();
+  } catch (err: any) {
+    return {
+      success: false,
+      message: "Network error. Please try reaching out directly via email.",
+    };
+  }
+}
+
+// Admin API
+export async function verifyAdminKey(key: string): Promise<boolean> {
+  try {
+    const res = await fetch(`${API_BASE}/api/admin/verify`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ key }),
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+export async function adminAddSkill(category: string, name: string, key: string) {
+  const res = await fetch(`${API_BASE}/api/admin/skills`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "x-admin-key": key,
+    },
+    body: JSON.stringify({ category, name }),
+  });
+  if (!res.ok) throw new Error("Failed to add skill");
+  return res.json();
+}
+
+export async function adminDeleteSkill(name: string, key: string) {
+  const res = await fetch(`${API_BASE}/api/admin/skills/${encodeURIComponent(name)}`, {
+    method: "DELETE",
+    headers: { "x-admin-key": key },
+  });
+  if (!res.ok) throw new Error("Failed to delete skill");
+  return res.json();
+}
+
+export async function adminAddProject(project: Partial<Project>, key: string) {
+  const res = await fetch(`${API_BASE}/api/admin/projects`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "x-admin-key": key,
+    },
+    body: JSON.stringify(project),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail || "Failed to create project");
+  }
+  return res.json();
+}
+
+export async function adminDeleteProject(projectId: string, key: string) {
+  const res = await fetch(`${API_BASE}/api/admin/projects/${encodeURIComponent(projectId)}`, {
+    method: "DELETE",
+    headers: { "x-admin-key": key },
+  });
+  if (!res.ok) throw new Error("Failed to delete project");
+  return res.json();
+}
+
+export async function adminUploadProjectImage(projectId: string, file: File, key: string) {
+  const formData = new FormData();
+  formData.append("file", file);
+
+  const res = await fetch(`${API_BASE}/api/admin/projects/${encodeURIComponent(projectId)}/upload-image`, {
+    method: "POST",
+    headers: {
+      "x-admin-key": key,
+    },
+    body: formData,
+  });
+
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail || "Failed to upload project image");
+  }
+  return res.json();
+}
+
+export async function adminUploadGeneralImage(file: File, slug: string | undefined, key: string) {
+  const formData = new FormData();
+  formData.append("file", file);
+  if (slug) {
+    formData.append("slug", slug);
+  }
+
+  const res = await fetch(`${API_BASE}/api/admin/upload-image`, {
+    method: "POST",
+    headers: {
+      "x-admin-key": key,
+    },
+    body: formData,
+  });
+
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail || "Failed to upload image");
+  }
+  return res.json();
+}
+
+export async function adminUpdateProject(projectId: string, updateData: Partial<Project>, key: string) {
+  const res = await fetch(`${API_BASE}/api/admin/projects/${encodeURIComponent(projectId)}`, {
+    method: "PUT",
+    headers: {
+      "Content-Type": "application/json",
+      "x-admin-key": key,
+    },
+    body: JSON.stringify(updateData),
+  });
+
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail || "Failed to update project");
+  }
+  return res.json();
+}
+
+export async function adminAddExperience(expData: any, key: string) {
+  const res = await fetch(`${API_BASE}/api/admin/experiences`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "x-admin-key": key,
+    },
+    body: JSON.stringify(expData),
+  });
+
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail || "Failed to add experience");
+  }
+  return res.json();
+}
+
+export async function adminUpdateExperience(expId: string, expData: any, key: string) {
+  const res = await fetch(`${API_BASE}/api/admin/experiences/${encodeURIComponent(expId)}`, {
+    method: "PUT",
+    headers: {
+      "Content-Type": "application/json",
+      "x-admin-key": key,
+    },
+    body: JSON.stringify(expData),
+  });
+
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail || "Failed to update experience");
+  }
+  return res.json();
+}
+
+export async function adminDeleteExperience(expId: string, key: string) {
+  const res = await fetch(`${API_BASE}/api/admin/experiences/${encodeURIComponent(expId)}`, {
+    method: "DELETE",
+    headers: { "x-admin-key": key },
+  });
+
+  if (!res.ok) throw new Error("Failed to delete experience");
+  return res.json();
+}
+
+export async function adminUploadExperienceLogo(expId: string, file: File, key: string) {
+  const formData = new FormData();
+  formData.append("file", file);
+
+  const res = await fetch(`${API_BASE}/api/admin/experiences/${encodeURIComponent(expId)}/upload-logo`, {
+    method: "POST",
+    headers: {
+      "x-admin-key": key,
+    },
+    body: formData,
+  });
+
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail || "Failed to upload logo");
+  }
+  return res.json();
+}
+
+export async function adminUpdateProfile(profileUpdate: any, key: string) {
+  const res = await fetch(`${API_BASE}/api/admin/profile`, {
+    method: "PUT",
+    headers: {
+      "Content-Type": "application/json",
+      "x-admin-key": key,
+    },
+    body: JSON.stringify(profileUpdate),
+  });
+  if (!res.ok) throw new Error("Failed to update profile");
+  return res.json();
+}
+
+export async function adminGetMessages(key: string) {
+  const res = await fetch(`${API_BASE}/api/admin/messages`, {
+    headers: { "x-admin-key": key },
+  });
+  if (!res.ok) throw new Error("Failed to get messages");
+  return res.json();
+}

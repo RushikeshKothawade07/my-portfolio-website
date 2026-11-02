@@ -1,0 +1,133 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { Github, Linkedin, Mail, FileText, ArrowUp } from "lucide-react";
+import { ContactInfo } from "../../lib/types";
+
+interface FooterProps {
+  contacts: ContactInfo;
+}
+
+export function Footer({ contacts }: FooterProps) {
+  const [istTime, setIstTime] = useState("");
+
+  useEffect(() => {
+    const updateTime = () => {
+      const now = new Date();
+      // Indian Standard Time
+      const formatter = new Intl.DateTimeFormat("en-US", {
+        timeZone: "Asia/Kolkata",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hour12: false,
+      });
+      setIstTime(formatter.format(now));
+    };
+
+    updateTime();
+    const interval = setInterval(updateTime, 1000);
+    return () => clearInterval(interval);
+  }, []);
+
+  const scrollToTop = () => {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  return (
+    <footer className="border-t border-[#222622] bg-[#0E0F0E] pt-20 pb-14">
+      <div className="max-w-6xl mx-auto px-6">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-10 mb-14">
+          {/* Identity (2 cols) */}
+          <div className="md:col-span-2 space-y-3.5">
+            <div className="font-mono text-base tracking-wider font-extrabold text-[#F9FAFB]">
+              RUSHIKESH KOTHAWADE
+            </div>
+            <p className="text-base text-[#E5E7EB] max-w-md leading-relaxed">
+              AI Engineer building production-ready GenAI architectures, multi-agent workflows, and scalable backend infrastructure. Thinking beyond the model.
+            </p>
+            <div className="inline-flex items-center space-x-2.5 px-3.5 py-2 rounded-lg bg-[#141614] border border-[#262A26] text-sm font-mono text-[#D1D5DB]">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#B8F36B]"></span>
+              <span>Pune / Bengaluru, India</span>
+              <span className="text-[#333833]">|</span>
+              <span className="text-[#F9FAFB] font-semibold">{istTime ? `${istTime} IST` : "IST"}</span>
+            </div>
+          </div>
+
+          {/* Connect (1 col) */}
+          <div className="space-y-3.5">
+            <div className="text-sm font-mono uppercase tracking-wider text-[#D1D5DB] font-bold">
+              Connect
+            </div>
+            <ul className="space-y-2.5 text-base">
+              <li>
+                <a
+                  href={contacts.github}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center space-x-2 text-[#D1D5DB] hover:text-[#B8F36B] transition-colors"
+                >
+                  <Github className="w-4 h-4 text-[#B8F36B]" />
+                  <span>GitHub</span>
+                </a>
+              </li>
+              <li>
+                <a
+                  href={contacts.linkedin}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center space-x-2 text-[#D1D5DB] hover:text-[#B8F36B] transition-colors"
+                >
+                  <Linkedin className="w-4 h-4 text-[#B8F36B]" />
+                  <span>LinkedIn</span>
+                </a>
+              </li>
+              <li>
+                <a
+                  href={`mailto:${contacts.email}`}
+                  className="flex items-center space-x-2 text-[#D1D5DB] hover:text-[#B8F36B] transition-colors"
+                >
+                  <Mail className="w-4 h-4 text-[#B8F36B]" />
+                  <span>Email</span>
+                </a>
+              </li>
+              <li>
+                <a
+                  href={contacts.resumeUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center space-x-2 text-[#D1D5DB] hover:text-[#B8F36B] transition-colors"
+                >
+                  <FileText className="w-4 h-4 text-[#B8F36B]" />
+                  <span>Curriculum Vitae</span>
+                </a>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        {/* Bottom bar */}
+        <div className="pt-8 border-t border-[#222622] flex flex-col sm:flex-row items-center justify-between gap-4 text-xs font-mono text-[#9CA3AF]">
+          <div className="flex items-center space-x-4">
+            <span>© {new Date().getFullYear()} Rushikesh Kothawade.</span>
+            <span>•</span>
+            <Link
+              href="/admin"
+              className="text-[#6B7280] hover:text-[#B8F36B] transition-colors"
+            >
+              Admin Portal
+            </Link>
+          </div>
+          <button
+            onClick={scrollToTop}
+            className="flex items-center space-x-2 px-3 py-1.5 rounded-lg bg-[#141614] hover:bg-[#1E221E] text-[#D1D5DB] hover:text-[#B8F36B] transition-colors border border-[#262A26]"
+          >
+            <span>Back to top</span>
+            <ArrowUp className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      </div>
+    </footer>
+  );
+}

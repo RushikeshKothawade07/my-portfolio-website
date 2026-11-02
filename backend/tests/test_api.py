@@ -1,0 +1,87 @@
+import pytest
+import pytest_asyncio
+from httpx import AsyncClient, ASGITransport
+from app.main import app
+from app.core.config import settings
+from app.core.database import engine, Base, AsyncSessionLocal
+from app.services.profile_service import seed_database_if_empty
+
+@pytest_asyncio.fixture(autouse=True, scope="function")
+async def setup_test_db():
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)
+    async with AsyncSessionLocal() as session:
+        await seed_database_if_empty(session)
+    yield
+
+@pytest.mark.asyncio
+async def test_health():
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
+        response = await ac.get("/api/health")
+    assert response.status_code == 200
+    data = response.json()
+    assert data["status"] == "healthy"
+    assert "Rushikesh" in data["service"]
+
+@pytest.mark.asyncio
+async def test_get_profile():
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
+        response = await ac.get("/api/profile")
+    assert response.status_code == 200
+    data = response.json()
+    assert data["name"] == "Rushikesh Kothawade"
+    assert "Deloitte" in data["currentRole"]
+    assert "projects" in data
+    assert len(data["projects"]) >= 4
+
+@pytest.mark.asyncio
+async def test_get_projects_and_slug():
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
+        response = await ac.get("/api/projects")
+    assert response.status_code == 200
+    projects = response.json()
+    assert len(projects) >= 4
+    
+    # Test individual project
+    slug = projects[0]["slug"]
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
+        res_single = await ac.get(f"/api/projects/{slug}")
+    assert res_single.status_code == 200
+    assert res_single.json()["slug"] == slug
+
+@pytest.mark.asyncio
+async def test_chat_grounded():
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
+        response = await ac.post("/api/chat", json={"message": "Tell me about your experience at Deloitte"})
+    assert response.status_code == 200
+    data = response.json()
+    assert "reply" in data
+    assert len(data["reply"]) > 20
+    assert "Deloitte" in data["reply"] or "Data Science" in data["reply"]
+
+@pytest.mark.asyncio
+async def test_contact_submission():
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
+        payload = {
+            "name": "Jane Doe",
+            "email": "jane@techrecruiter.com",
+            "subject": "AI Engineer Opportunity",
+            "message": "We were impressed by your multi-agent BidCraft and RAG experience. Let us connect!",
+            "honeypot": ""
+        }
+        response = await ac.post("/api/contact", json=payload)
+    assert response.status_code == 200
+    data = response.json()
+    assert data["success"] is True
+
+@pytest.mark.asyncio
+async def test_admin_verify():
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
+        # Invalid key
+        res_fail = await ac.post("/api/admin/verify", json={"key": "wrong-key"})
+        assert res_fail.status_code == 401
+        
+        # Valid key
+        res_ok = await ac.post("/api/admin/verify", json={"key": settings.ADMIN_SECRET_KEY})
+        assert res_ok.status_code == 200
+        assert res_ok.json()["authenticated"] is True
