@@ -2,6 +2,11 @@ import pytest
 
 from app.core.config import settings
 from app.core.database import configure_database_engine
+from app.models.db_models import utcnow
+
+
+def test_utcnow_matches_timezone_naive_database_columns():
+    assert utcnow().tzinfo is None
 
 
 def test_vercel_rejects_sqlite_database(monkeypatch):

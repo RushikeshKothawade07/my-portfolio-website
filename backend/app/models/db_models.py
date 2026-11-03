@@ -3,7 +3,7 @@ from sqlalchemy import Column, String, Text, Boolean, Integer, DateTime, JSON
 from app.core.database import Base
 
 def utcnow():
-    return datetime.datetime.now(datetime.timezone.utc)
+    return datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None)
 
 class ProfileModel(Base):
     __tablename__ = "profiles"
