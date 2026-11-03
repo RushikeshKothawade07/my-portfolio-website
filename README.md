@@ -114,18 +114,16 @@ npm run dev
 3. In the project setup screen:
    - **Root Directory**: Select `frontend`.
    - **Framework Preset**: Next.js (auto-detected).
-   - **Environment Variables**: Add `NEXT_PUBLIC_API_URL` pointing to your deployed backend (e.g. `https://your-api.onrender.com`).
+   - **Environment Variables**: Add `NEXT_PUBLIC_API_URL` pointing to your deployed backend (e.g. `https://your-api.vercel.app`).
 4. Click **Deploy**. Vercel will build and host your portfolio with instant worldwide CDN caching.
 
-#### B. Backend to Render / Railway / Cloud Run:
-1. Connect the same repository to [Render](https://render.com) or [Railway](https://railway.app).
-2. Set **Root Directory**: `backend`.
-3. Set **Build Command**: `pip install -r requirements.txt`.
-4. Set **Start Command**: `uvicorn app.main:app --host 0.0.0.0 --port $PORT`.
-5. Add Environment Variables:
-   - `ADMIN_SECRET_KEY`: a unique, long secret
-   - `GEMINI_API_KEY` (optional)
-   - `OPENAI_API_KEY` (optional)
+#### B. Backend to Vercel:
+1. Create a second Vercel project from the same GitHub repository.
+2. Set **Root Directory**: `backend`; Vercel detects the FastAPI app and dependencies from `requirements.txt`.
+3. Add `DATABASE_URL` with your Neon PostgreSQL connection string and `ADMIN_SECRET_KEY` with a unique, long secret.
+4. Create and connect a **public** Vercel Blob store to this backend project for admin uploads.
+5. Set `CORS_ORIGINS` to a JSON array containing your frontend's Vercel URL.
+6. Add optional AI/email settings if you use those features.
 
 ### 4. Docker Deployment
 Copy `backend/.env.example` to `backend/.env` and set a unique `ADMIN_SECRET_KEY` before starting Compose.

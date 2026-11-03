@@ -7,6 +7,12 @@ from app.core.config import settings
 
 def configure_database_engine():
     raw_url = settings.DATABASE_URL.strip()
+
+    if os.getenv("VERCEL") == "1" and raw_url.startswith("sqlite"):
+        raise RuntimeError(
+            "Vercel deployments require a persistent PostgreSQL DATABASE_URL; "
+            "SQLite is not supported."
+        )
     
     # 1. Check if PostgreSQL URL (Neon Serverless)
     is_postgres = (

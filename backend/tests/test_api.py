@@ -1,7 +1,8 @@
 import pytest
 import pytest_asyncio
+from fastapi import FastAPI
 from httpx import AsyncClient, ASGITransport
-from app.main import app
+from app.main import app, mount_local_frontend_assets
 from app.core.config import settings
 from app.core.database import engine, Base, AsyncSessionLocal
 from app.services.profile_service import seed_database_if_empty
@@ -85,3 +86,12 @@ async def test_admin_verify():
         res_ok = await ac.post("/api/admin/verify", json={"key": settings.ADMIN_SECRET_KEY})
         assert res_ok.status_code == 200
         assert res_ok.json()["authenticated"] is True
+
+def test_missing_frontend_assets_do_not_block_backend_startup(tmp_path):
+    app_without_frontend = FastAPI()
+    public_dir = tmp_path / "frontend" / "public"
+
+    mount_local_frontend_assets(app_without_frontend, public_dir)
+
+    assert not public_dir.exists()
+    assert not any(route.path in {"/projects", "/logos", "/certificates"} for route in app_without_frontend.routes)

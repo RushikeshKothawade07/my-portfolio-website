@@ -20,30 +20,12 @@ from app.schemas.profile_schemas import (
 from app.services.storage_service import upload_persistent_file
 
 router = APIRouter(prefix="/api/admin", tags=["Admin Management"])
+# Stay below Vercel's 4.5 MB function request limit, including multipart overhead.
+MAX_UPLOAD_BYTES = 4 * 1024 * 1024
 
 def require_admin_secret():
     if not settings.ADMIN_SECRET_KEY:
         raise HTTPException(status_code=503, detail="Admin access is not configured")
-
-def get_frontend_projects_dir() -> Path:
-    frontend_dir = Path(__file__).resolve().parent.parent.parent.parent / "frontend" / "public" / "projects"
-    frontend_dir.mkdir(parents=True, exist_ok=True)
-    return frontend_dir
-
-def get_frontend_logos_dir() -> Path:
-    frontend_dir = Path(__file__).resolve().parent.parent.parent.parent / "frontend" / "public" / "logos"
-    frontend_dir.mkdir(parents=True, exist_ok=True)
-    return frontend_dir
-
-def get_frontend_certificates_dir() -> Path:
-    frontend_dir = Path(__file__).resolve().parent.parent.parent.parent / "frontend" / "public" / "certificates"
-    frontend_dir.mkdir(parents=True, exist_ok=True)
-    return frontend_dir
-
-def get_frontend_uploads_dir() -> Path:
-    frontend_dir = Path(__file__).resolve().parent.parent.parent.parent / "frontend" / "public" / "uploads"
-    frontend_dir.mkdir(parents=True, exist_ok=True)
-    return frontend_dir
 
 def verify_admin_key(x_admin_key: str = Header(None)):
     require_admin_secret()
@@ -176,8 +158,8 @@ async def upload_project_image(
         )
     
     contents = await file.read()
-    if len(contents) > 15 * 1024 * 1024:
-        raise HTTPException(status_code=400, detail="Image file exceeds 15MB limit.")
+    if len(contents) > MAX_UPLOAD_BYTES:
+        raise HTTPException(status_code=400, detail="Image file exceeds the 4MB upload limit.")
     
     filename = f"{proj.slug}{ext}"
     uploaded_url = await upload_persistent_file(
@@ -220,8 +202,8 @@ async def upload_general_image(
         )
     
     contents = await file.read()
-    if len(contents) > 15 * 1024 * 1024:
-        raise HTTPException(status_code=400, detail="Image file exceeds 15MB limit.")
+    if len(contents) > MAX_UPLOAD_BYTES:
+        raise HTTPException(status_code=400, detail="Image file exceeds the 4MB upload limit.")
     
     clean_slug = re.sub(r'[^a-zA-Z0-9_-]', '', slug) if slug else f"project_{int(time.time())}_{uuid.uuid4().hex[:6]}"
     filename = f"{clean_slug}{ext}"
@@ -422,8 +404,8 @@ async def upload_experience_logo(
         raise HTTPException(status_code=400, detail="Invalid logo format. Allowed: PNG, JPG, JPEG, WEBP, SVG.")
         
     contents = await file.read()
-    if len(contents) > 10 * 1024 * 1024:
-        raise HTTPException(status_code=400, detail="Logo file exceeds 10MB limit.")
+    if len(contents) > MAX_UPLOAD_BYTES:
+        raise HTTPException(status_code=400, detail="Logo file exceeds the 4MB upload limit.")
         
     clean_id = re.sub(r'[^a-zA-Z0-9_-]', '', exp.id)
     filename = f"{clean_id}{ext}"
@@ -531,8 +513,8 @@ async def upload_certification_image(
         raise HTTPException(status_code=400, detail="Invalid image format. Allowed: PNG, JPG, JPEG, WEBP, SVG.")
         
     contents = await file.read()
-    if len(contents) > 15 * 1024 * 1024:
-        raise HTTPException(status_code=400, detail="File exceeds 15MB limit.")
+    if len(contents) > MAX_UPLOAD_BYTES:
+        raise HTTPException(status_code=400, detail="File exceeds the 4MB upload limit.")
         
     clean_id = re.sub(r'[^a-zA-Z0-9_-]', '', cert.id)
     filename = f"{clean_id}{ext}"
@@ -575,8 +557,8 @@ async def upload_file(
         )
     
     contents = await file.read()
-    if len(contents) > 25 * 1024 * 1024:
-        raise HTTPException(status_code=400, detail="File exceeds 25MB limit.")
+    if len(contents) > MAX_UPLOAD_BYTES:
+        raise HTTPException(status_code=400, detail="File exceeds the 4MB upload limit.")
     
     timestamp = int(time.time())
     

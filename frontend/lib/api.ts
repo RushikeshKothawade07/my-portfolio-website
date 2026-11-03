@@ -2,6 +2,13 @@ import { Profile, Project, ContactFormData } from "./types";
 import { initialProfile } from "../data/initialProfile";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
+
+function assertUploadSize(file: File) {
+  if (file.size > MAX_UPLOAD_BYTES) {
+    throw new Error("Files must be 4 MB or smaller.");
+  }
+}
 
 export async function getProfile(): Promise<Profile> {
   try {
@@ -169,6 +176,7 @@ export async function adminDeleteProject(projectId: string, key: string) {
 }
 
 export async function adminUploadProjectImage(projectId: string, file: File, key: string) {
+  assertUploadSize(file);
   const formData = new FormData();
   formData.append("file", file);
 
@@ -188,6 +196,7 @@ export async function adminUploadProjectImage(projectId: string, file: File, key
 }
 
 export async function adminUploadGeneralImage(file: File, slug: string | undefined, key: string) {
+  assertUploadSize(file);
   const formData = new FormData();
   formData.append("file", file);
   if (slug) {
@@ -271,6 +280,7 @@ export async function adminDeleteExperience(expId: string, key: string) {
 }
 
 export async function adminUploadExperienceLogo(expId: string, file: File, key: string) {
+  assertUploadSize(file);
   const formData = new FormData();
   formData.append("file", file);
 
@@ -344,6 +354,7 @@ export async function adminDeleteCertification(certId: string, key: string) {
 }
 
 export async function adminUploadCertificationBadge(certId: string, file: File, key: string) {
+  assertUploadSize(file);
   const formData = new FormData();
   formData.append("file", file);
 
@@ -363,6 +374,7 @@ export async function adminUploadCertificationBadge(certId: string, file: File, 
 }
 
 export async function adminUploadFile(file: File, key: string, docType?: string) {
+  assertUploadSize(file);
   const formData = new FormData();
   formData.append("file", file);
   if (docType) {

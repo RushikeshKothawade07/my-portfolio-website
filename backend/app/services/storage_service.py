@@ -1,65 +1,80 @@
 import os
 import re
 import time
-import httpx
+import uuid
 from pathlib import Path
-from typing import Optional
+
+from fastapi import HTTPException
+from vercel import blob
 
 from app.core.config import settings
+
 
 async def upload_persistent_file(
     contents: bytes,
     filename: str,
     content_type: str = "application/octet-stream",
-    subfolder: str = "uploads"
+    subfolder: str = "uploads",
 ) -> str:
-    """
-    Uploads a file persistently.
-    1. If BLOB_READ_WRITE_TOKEN is configured (Vercel Serverless environment),
-       uploads to Vercel Blob Storage and returns the permanent CDN URL.
-    2. Otherwise (local development), writes to the local frontend/public directory.
-    """
-    token = settings.BLOB_READ_WRITE_TOKEN.strip() or os.getenv("BLOB_READ_WRITE_TOKEN", "").strip()
-    clean_name = re.sub(r'[^a-zA-Z0-9_.-]', '_', filename)
-    pathname = f"{subfolder}/{clean_name}"
-    
-    # --- 1. VERCEL BLOB STORAGE ---
-    if token:
-        try:
-            url = f"https://blob.vercel-storage.com/{pathname}"
-            headers = {
-                "authorization": f"Bearer {token}",
-                "x-api-version": "7",
-                "content-type": content_type,
-            }
-            async with httpx.AsyncClient(timeout=30.0) as client:
-                resp = await client.put(url, headers=headers, content=contents)
-                if resp.status_code in [200, 201]:
-                    data = resp.json()
-                    blob_url = data.get("url")
-                    if blob_url:
-                        return blob_url
-                else:
-                    print(f"[STORAGE WARNING] Vercel Blob upload returned {resp.status_code}: {resp.text}")
-        except Exception as e:
-            print(f"[STORAGE ERROR] Vercel Blob upload failed: {e}")
+    token = settings.BLOB_READ_WRITE_TOKEN.strip() or os.getenv(
+        "BLOB_READ_WRITE_TOKEN", ""
+    ).strip()
+    clean_name = re.sub(r"[^a-zA-Z0-9_.-]", "_", filename)
+    on_vercel = os.getenv("VERCEL") == "1"
+    store_id = os.getenv("BLOB_STORE_ID", "").strip()
+    oidc_token = os.getenv("VERCEL_OIDC_TOKEN", "").strip()
 
-    # --- 2. LOCAL FILESYSTEM FALLBACK (Local Development) ---
-    frontend_public = Path(__file__).resolve().parent.parent.parent.parent / "frontend" / "public"
+    if token or store_id or oidc_token or on_vercel:
+        if on_vercel and not (token or (store_id and oidc_token)):
+            raise HTTPException(
+                status_code=503,
+                detail="Connect a Vercel Blob store to this project before uploading files",
+            )
+
+        try:
+            result = await blob.put_blob(
+                f"{subfolder}/{clean_name}",
+                contents,
+                access="public",
+                content_type=content_type,
+                add_random_suffix=True,
+            )
+        except blob.BlobCredentialsError as error:
+            raise HTTPException(
+                status_code=503,
+                detail="Vercel Blob credentials are unavailable",
+            ) from error
+        except blob.BlobError as error:
+            raise HTTPException(
+                status_code=502,
+                detail="File upload to Vercel Blob failed",
+            ) from error
+
+        if not result.url.startswith("https://"):
+            raise HTTPException(
+                status_code=502,
+                detail="Blob storage returned an invalid file URL",
+            )
+        return result.url
+
+    if settings.ENVIRONMENT.lower() == "production":
+        raise HTTPException(
+            status_code=503,
+            detail="Persistent file storage is not configured",
+        )
+
+    frontend_public = (
+        Path(__file__).resolve().parent.parent.parent.parent
+        / "frontend"
+        / "public"
+    )
     target_dir = frontend_public / subfolder
-    
     try:
         target_dir.mkdir(parents=True, exist_ok=True)
-        target_path = target_dir / clean_name
-        with open(target_path, "wb") as f:
-            f.write(contents)
-        return f"/{subfolder}/{clean_name}?t={int(time.time())}"
-    except (OSError, PermissionError):
-        # Ephemeral serverless fallback if Blob token is not configured yet
-        tmp_dir = Path("/tmp") / subfolder
-        tmp_dir.mkdir(parents=True, exist_ok=True)
-        tmp_path = tmp_dir / clean_name
-        with open(tmp_path, "wb") as f:
-            f.write(contents)
-        print(f"[STORAGE NOTICE] Saved temporarily to /tmp. To persist uploads on Vercel across redeploys, please attach a Vercel Blob store to set BLOB_READ_WRITE_TOKEN.")
-        return f"/{subfolder}/{clean_name}?t={int(time.time())}"
+        (target_dir / clean_name).write_bytes(contents)
+    except OSError as error:
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to save uploaded file",
+        ) from error
+    return f"/{subfolder}/{clean_name}?t={int(time.time())}"

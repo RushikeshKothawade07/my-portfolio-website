@@ -12,7 +12,7 @@ class Settings(BaseSettings):
     DATABASE_URL: str = os.getenv("DATABASE_URL", "sqlite+aiosqlite:///./portfolio.db")
     
     # Admin access secret key
-    ADMIN_SECRET_KEY: str = os.getenv("ADMIN_SECRET_KEY", "rushikesh-admin-2026")
+    ADMIN_SECRET_KEY: str = os.getenv("ADMIN_SECRET_KEY", "")
     
     # Vercel Blob Token for persistent cloud uploads
     BLOB_READ_WRITE_TOKEN: str = os.getenv("BLOB_READ_WRITE_TOKEN", "")

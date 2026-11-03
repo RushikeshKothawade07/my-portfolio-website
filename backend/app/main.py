@@ -84,19 +84,25 @@ app.include_router(chat_router)
 app.include_router(contact_router)
 app.include_router(admin_router)
 
-# Mount static public directories if present
-public_dir = Path(__file__).resolve().parent.parent.parent / "frontend" / "public"
-projects_dir = public_dir / "projects"
-logos_dir = public_dir / "logos"
-certs_dir = public_dir / "certificates"
+def mount_local_frontend_assets(application: FastAPI, public_dir: Path) -> None:
+    if not public_dir.is_dir():
+        return
 
-projects_dir.mkdir(parents=True, exist_ok=True)
-logos_dir.mkdir(parents=True, exist_ok=True)
-certs_dir.mkdir(parents=True, exist_ok=True)
+    for asset_dir in ("projects", "logos", "certificates", "uploads"):
+        directory = public_dir / asset_dir
+        if directory.is_dir():
+            application.mount(
+                f"/{asset_dir}",
+                StaticFiles(directory=str(directory)),
+                name=asset_dir,
+            )
 
-app.mount("/projects", StaticFiles(directory=str(projects_dir)), name="projects")
-app.mount("/logos", StaticFiles(directory=str(logos_dir)), name="logos")
-app.mount("/certificates", StaticFiles(directory=str(certs_dir)), name="certificates")
+# In local monorepo development, serve checked-in frontend assets from the API.
+# Vercel deploys this backend independently and its filesystem is read-only.
+mount_local_frontend_assets(
+    app,
+    Path(__file__).resolve().parent.parent.parent / "frontend" / "public",
+)
 
 @app.get("/")
 async def root():

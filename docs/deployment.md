@@ -58,28 +58,24 @@ sudo certbot --nginx -d rushikesh.dev
 
 ---
 
-## Option 2: Cloud Native (Vercel + Render / Railway / Cloud Run)
+## Option 2: Vercel + Neon
 
-### 2.1 Backend on Render / Railway / Google Cloud Run
-1. Connect your GitHub repository to Render / Railway.
-2. Set Root Directory to `backend`.
-3. Set Build Command: `pip install -r requirements.txt`.
-4. Set Start Command: `uvicorn app.main:app --host 0.0.0.0 --port $PORT`.
-5. Configure Environment Variables:
-   - `ENVIRONMENT=production`
-   - `ADMIN_SECRET_KEY=your-secure-custom-key`
-   - `CORS_ORIGINS=["https://your-vercel-site.vercel.app"]`
-   - `GEMINI_API_KEY=your_gemini_api_key`
-   - `OPENAI_API_KEY=your_openai_api_key`
-6. Note your backend URL (e.g. `https://rushikesh-api.onrender.com`).
+Deploy the frontend and backend as separate Vercel projects from the same repository.
+
+### 2.1 Backend API on Vercel
+1. Create a Vercel project and set its Root Directory to `backend`.
+2. Let Vercel detect the FastAPI app and install dependencies from `requirements.txt`.
+3. Create a Neon PostgreSQL database and set `DATABASE_URL` in the Vercel project environment variables to its connection string.
+4. Set `ADMIN_SECRET_KEY` to a unique secret and `CORS_ORIGINS` to a JSON array containing the frontend's production URL.
+5. Create a **public** Vercel Blob store and connect it to the backend project. The Python SDK uses Vercel's project credentials to persist admin uploads.
+6. Add optional AI and SMTP variables if needed, then deploy and verify `/api/health`.
 
 ### 2.2 Frontend on Vercel
-1. Connect your repository to Vercel.
-2. Set Root Directory to `frontend`.
-3. Framework Preset: Next.js.
-4. Add Environment Variable:
-   - `NEXT_PUBLIC_API_URL`: `https://rushikesh-api.onrender.com`
-5. Click **Deploy**.
+1. Create another Vercel project from the same repository with Root Directory `frontend`.
+2. Set `NEXT_PUBLIC_API_URL` to the backend Vercel deployment URL and deploy.
+3. Test profile loading, admin edits, and file uploads. Server-side uploads are limited to 4 MB to stay below Vercel Function request size limits.
+
+Vercel Functions have read-only filesystems. The backend therefore does not create or serve frontend asset directories in production; checked-in assets are served by Next.js and admin uploads go to Blob.
 
 ---
 
