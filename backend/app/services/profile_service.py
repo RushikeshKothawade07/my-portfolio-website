@@ -31,14 +31,20 @@ async def seed_database_if_empty(db: AsyncSession):
         headline=data["headline"],
         current_role=data["currentRole"],
         location=data["location"],
-        status_indicator=data["statusIndicator"],
-        years_of_experience=data["yearsOfExperience"],
+        status_indicator=data.get("statusIndicator", "Online"),
+        years_of_experience=data.get("yearsOfExperience", "2.5+"),
         summary=data["summary"],
         career_direction=data["careerDirection"],
         email=data["contacts"]["email"],
         linkedin=data["contacts"]["linkedin"],
         github=data["contacts"]["github"],
-        resume_url=data["contacts"]["resumeUrl"]
+        resume_url=data["contacts"].get("resumeUrl", "/resume.pdf"),
+        cover_letter_url=data["contacts"].get("coverLetterUrl", "/cover-letter.pdf"),
+        profile_links=data.get("profileLinks", []),
+        achievements=data.get("achievements", []),
+        beliefs=data.get("beliefs", []),
+        hero_title=data.get("heroTitle", "Thinking. Building. Delivering."),
+        hero_description=data.get("heroDescription", "I build production GenAI workflows, multi-agent systems, and scalable backend infrastructure that solve real-world problems.")
     )
     db.add(profile)
 
@@ -155,7 +161,8 @@ async def get_full_profile_data(db: AsyncSession) -> Dict[str, Any]:
             "email": profile_db.email,
             "linkedin": profile_db.linkedin,
             "github": profile_db.github,
-            "resumeUrl": profile_db.resume_url
+            "resumeUrl": profile_db.resume_url,
+            "coverLetterUrl": getattr(profile_db, 'cover_letter_url', None) or "/cover-letter.pdf"
         }
         if getattr(profile_db, 'profile_links', None) is not None:
             static_data["profileLinks"] = profile_db.profile_links

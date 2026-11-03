@@ -24,6 +24,8 @@ frontend/.next/
 out/
 build/
 dist/
+.vercel/
+*.tsbuildinfo
 
 # SQLite & databases
 *.db
@@ -33,12 +35,9 @@ dist/
 *.db-wal
 
 # Environment variables & secrets
-.env
-.env.local
-.env.development.local
-.env.test.local
-.env.production.local
-.env.production
+.env*
+!.env.example
+!.env.*.example
 
 # System & IDE files
 .DS_Store
@@ -46,4 +45,3 @@ Thumbs.db
 *.log
 .vscode/
 .idea/
-

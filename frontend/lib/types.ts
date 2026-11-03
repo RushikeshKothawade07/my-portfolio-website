@@ -3,6 +3,7 @@ export interface ContactInfo {
   linkedin: string;
   github: string;
   resumeUrl: string;
+  coverLetterUrl?: string;
 }
 
 export interface BeliefItem {

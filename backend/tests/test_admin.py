@@ -29,3 +29,16 @@ async def test_admin_view_messages():
         assert res.status_code == 200
         messages = res.json()
         assert isinstance(messages, list)
+
+@pytest.mark.asyncio
+async def test_admin_disabled_without_secret(monkeypatch):
+    monkeypatch.setattr(settings, "ADMIN_SECRET_KEY", "")
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
+        verify_res = await ac.post("/api/admin/verify", json={"key": "test-admin-secret"})
+        protected_res = await ac.get(
+            "/api/admin/messages",
+            headers={"x-admin-key": "test-admin-secret"},
+        )
+
+    assert verify_res.status_code == 503
+    assert protected_res.status_code == 503

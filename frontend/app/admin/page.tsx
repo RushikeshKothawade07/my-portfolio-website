@@ -31,9 +31,11 @@ import {
   Share2,
   Sparkles,
   BookOpen,
+  FileText,
 } from "lucide-react";
 import {
   verifyAdminKey,
+  adminReloadRag,
   adminAddSkill,
   adminUpdateSkill,
   adminDeleteSkill,
@@ -49,6 +51,7 @@ import {
   adminAddCertification,
   adminUpdateCertification,
   adminDeleteCertification,
+  adminUploadCertificationBadge,
   adminUpdateProfile,
   adminUploadFile,
   adminGetMessages,
@@ -93,6 +96,7 @@ export default function AdminPortalPage() {
     linkedin: "https://linkedin.com/in/rushikesh-kothawade",
     github: "https://github.com/rushikeshkothawade",
     resumeUrl: "/resume.pdf",
+    coverLetterUrl: "/cover-letter.pdf",
     beliefs: [] as BeliefItem[],
   });
 
@@ -216,6 +220,7 @@ export default function AdminPortalPage() {
     imageUrl: "",
   });
   const [editingCertId, setEditingCertId] = useState<string | null>(null);
+  const [uploadingCertId, setUploadingCertId] = useState<string | null>(null);
   const [editCertForm, setEditCertForm] = useState({
     name: "",
     issuer: "",
@@ -250,7 +255,7 @@ export default function AdminPortalPage() {
       sessionStorage.setItem("portfolio_admin_key", key.trim());
       loadLiveProfileData(key.trim());
     } else {
-      setAuthError("Invalid admin access key. Default is: rushikesh-admin-2026");
+      setAuthError("Invalid admin key or unable to reach the backend.");
     }
     setAuthLoading(false);
   };
@@ -277,6 +282,7 @@ export default function AdminPortalPage() {
         linkedin: data.contacts?.linkedin || "",
         github: data.contacts?.github || "",
         resumeUrl: data.contacts?.resumeUrl || "/resume.pdf",
+        coverLetterUrl: data.contacts?.coverLetterUrl || "/cover-letter.pdf",
         beliefs: data.beliefs || [],
       });
 
@@ -316,6 +322,7 @@ export default function AdminPortalPage() {
           linkedin: heroBioForm.linkedin,
           github: heroBioForm.github,
           resumeUrl: heroBioForm.resumeUrl,
+          coverLetterUrl: heroBioForm.coverLetterUrl,
           beliefs: heroBioForm.beliefs,
         },
         adminKey
@@ -801,6 +808,20 @@ export default function AdminPortalPage() {
     }
   };
 
+  const handleUploadCertBadgeDirect = async (certId: string, file: File) => {
+    if (!file) return;
+    setUploadingCertId(certId);
+    try {
+      const res = await adminUploadCertificationBadge(certId, file, adminKey);
+      triggerStatus(`Uploaded certification image! (${res.filename})`);
+      await loadLiveProfileData(adminKey);
+    } catch (err: any) {
+      triggerStatus(err.message || "Failed to upload certification badge");
+    } finally {
+      setUploadingCertId(null);
+    }
+  };
+
   const handleDeleteCert = async (certId: string, name: string) => {
     if (!confirm(`Delete certification "${name}"?`)) return;
     try {
@@ -817,10 +838,7 @@ export default function AdminPortalPage() {
   const handleReloadRAG = async () => {
     setRagLoading(true);
     try {
-      const res = await fetch("http://localhost:8001/api/chat/reload-rag", {
-        method: "POST",
-      });
-      const data = await res.json();
+      const data = await adminReloadRag();
       if (data.status === "success") {
         triggerStatus(
           `RAG Reloaded: ${data.indexed_entities?.projects_count} projects, ${data.indexed_entities?.skills_count} skills indexed!`
@@ -863,7 +881,7 @@ export default function AdminPortalPage() {
               </label>
               <input
                 type="password"
-                placeholder="Enter secret key (default: rushikesh-admin-2026)"
+                placeholder="Enter admin secret key"
                 value={adminKey}
                 onChange={(e) => setAdminKey(e.target.value)}
                 className="w-full px-4 py-2.5 rounded-lg bg-[#101110] border border-[#292D28] text-sm text-[#F2F2EC] focus:outline-none focus:border-[#B8F36B]"
@@ -1136,7 +1154,7 @@ export default function AdminPortalPage() {
                 />
               </div>
 
-              <div className="space-y-1">
+              {/* <div className="space-y-1">
                 <label className="text-[11px] font-mono uppercase text-[#999E97]">
                   Career Trajectory &amp; Direction
                 </label>
@@ -1148,7 +1166,7 @@ export default function AdminPortalPage() {
                   }
                   className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
                 />
-              </div>
+              </div> */}
             </div>
 
             {/* 1.3 Philosophy / Beliefs */}
@@ -1202,7 +1220,7 @@ export default function AdminPortalPage() {
             </div>
 
             {/* 1.4 Direct Contacts & Notification Destination */}
-            <div className="p-6 rounded-xl bg-[#181A18] border border-[#292D28] space-y-4">
+            <div className="p-6 rounded-xl bg-[#181A18] border border-[#292D28] space-y-5">
               <div className="flex items-center justify-between pb-2 border-b border-[#292D28]">
                 <h2 className="text-sm font-mono uppercase font-semibold text-[#F2F2EC] flex items-center gap-2">
                   <Mail className="w-4 h-4 text-[#B8F36B]" />
@@ -1213,7 +1231,7 @@ export default function AdminPortalPage() {
                 </span>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div className="space-y-1">
                   <label className="text-[11px] font-mono uppercase text-[#999E97]">
                     Personal / Inquiry Email
@@ -1255,19 +1273,122 @@ export default function AdminPortalPage() {
                     className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
                   />
                 </div>
+              </div>
 
-                <div className="space-y-1">
-                  <label className="text-[11px] font-mono uppercase text-[#999E97]">
-                    Resume File Path
+              {/* Document Uploads: Resume PDF and Cover Letter PDF */}
+              <div className="pt-4 border-t border-[#262A26] grid grid-cols-1 sm:grid-cols-2 gap-5">
+                {/* Resume PDF */}
+                <div className="p-4 rounded-xl bg-[#101110] border border-[#262A26] space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-mono font-bold text-[#F2F2EC] flex items-center gap-1.5">
+                      <FileText className="w-4 h-4 text-[#B8F36B]" />
+                      <span>Resume (PDF)</span>
+                    </span>
+                    {heroBioForm.resumeUrl && (
+                      <a
+                        href={heroBioForm.resumeUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-[11px] font-mono text-[#B8F36B] hover:underline flex items-center gap-1"
+                      >
+                        <span>Preview PDF</span>
+                        <ExternalLink className="w-3 h-3" />
+                      </a>
+                    )}
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-[10px] font-mono uppercase text-[#999E97]">
+                      File Path / URL
+                    </label>
+                    <input
+                      type="text"
+                      value={heroBioForm.resumeUrl}
+                      onChange={(e) =>
+                        setHeroBioForm({ ...heroBioForm, resumeUrl: e.target.value })
+                      }
+                      className="w-full px-3 py-1.5 rounded-lg bg-[#181A18] border border-[#2B302B] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
+                    />
+                  </div>
+
+                  <label className="cursor-pointer w-full flex items-center justify-center space-x-2 py-2 px-3 rounded-lg bg-[#181A18] hover:bg-[#202420] border border-dashed border-[#3A403A] hover:border-[#B8F36B] text-xs font-mono text-[#D1D5DB] hover:text-[#B8F36B] transition-all">
+                    <Upload className="w-3.5 h-3.5 text-[#B8F36B]" />
+                    <span>Upload New Resume PDF</span>
+                    <input
+                      type="file"
+                      accept=".pdf,application/pdf"
+                      className="hidden"
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        if (file) {
+                          try {
+                            const res = await adminUploadFile(file, adminKey, "resume");
+                            setHeroBioForm({ ...heroBioForm, resumeUrl: res.url });
+                            triggerStatus("Resume PDF uploaded successfully!");
+                          } catch (err: any) {
+                            triggerStatus(err.message || "Failed to upload resume");
+                          }
+                        }
+                      }}
+                    />
                   </label>
-                  <input
-                    type="text"
-                    value={heroBioForm.resumeUrl}
-                    onChange={(e) =>
-                      setHeroBioForm({ ...heroBioForm, resumeUrl: e.target.value })
-                    }
-                    className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
-                  />
+                </div>
+
+                {/* Cover Letter PDF */}
+                <div className="p-4 rounded-xl bg-[#101110] border border-[#262A26] space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-mono font-bold text-[#F2F2EC] flex items-center gap-1.5">
+                      <FileText className="w-4 h-4 text-[#B8F36B]" />
+                      <span>Cover Letter (PDF)</span>
+                    </span>
+                    {heroBioForm.coverLetterUrl && (
+                      <a
+                        href={heroBioForm.coverLetterUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-[11px] font-mono text-[#B8F36B] hover:underline flex items-center gap-1"
+                      >
+                        <span>Preview PDF</span>
+                        <ExternalLink className="w-3 h-3" />
+                      </a>
+                    )}
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-[10px] font-mono uppercase text-[#999E97]">
+                      File Path / URL
+                    </label>
+                    <input
+                      type="text"
+                      value={heroBioForm.coverLetterUrl}
+                      onChange={(e) =>
+                        setHeroBioForm({ ...heroBioForm, coverLetterUrl: e.target.value })
+                      }
+                      className="w-full px-3 py-1.5 rounded-lg bg-[#181A18] border border-[#2B302B] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
+                    />
+                  </div>
+
+                  <label className="cursor-pointer w-full flex items-center justify-center space-x-2 py-2 px-3 rounded-lg bg-[#181A18] hover:bg-[#202420] border border-dashed border-[#3A403A] hover:border-[#B8F36B] text-xs font-mono text-[#D1D5DB] hover:text-[#B8F36B] transition-all">
+                    <Upload className="w-3.5 h-3.5 text-[#B8F36B]" />
+                    <span>Upload New Cover Letter PDF</span>
+                    <input
+                      type="file"
+                      accept=".pdf,application/pdf"
+                      className="hidden"
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        if (file) {
+                          try {
+                            const res = await adminUploadFile(file, adminKey, "cover_letter");
+                            setHeroBioForm({ ...heroBioForm, coverLetterUrl: res.url });
+                            triggerStatus("Cover Letter PDF uploaded successfully!");
+                          } catch (err: any) {
+                            triggerStatus(err.message || "Failed to upload cover letter");
+                          }
+                        }
+                      }}
+                    />
+                  </label>
                 </div>
               </div>
             </div>
@@ -3275,6 +3396,45 @@ export default function AdminPortalPage() {
                   />
                 </div>
 
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-mono uppercase text-[#999E97]">
+                      Certificate Image / Badge URL (Optional)
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="/certificates/gcp-pml.png or https://..."
+                      value={newCert.imageUrl}
+                      onChange={(e) => setNewCert({ ...newCert, imageUrl: e.target.value })}
+                      className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
+                    />
+                  </div>
+
+                  <div className="pt-5">
+                    <label className="cursor-pointer inline-flex items-center space-x-2 px-4 py-2 rounded-lg bg-[#101110] border border-dashed border-[#3A403A] hover:border-[#B8F36B] text-xs font-mono text-[#D1D5DB] hover:text-[#B8F36B] transition-all">
+                      <Upload className="w-3.5 h-3.5 text-[#B8F36B]" />
+                      <span>Upload Badge / Image</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={async (e) => {
+                          const file = e.target.files?.[0];
+                          if (file) {
+                            try {
+                              const res = await adminUploadFile(file, adminKey);
+                              setNewCert({ ...newCert, imageUrl: res.url });
+                              triggerStatus(`Uploaded certification image (${res.filename})!`);
+                            } catch (err: any) {
+                              triggerStatus(err.message || "Failed to upload image");
+                            }
+                          }
+                        }}
+                      />
+                    </label>
+                  </div>
+                </div>
+
                 <button
                   type="submit"
                   className="py-2.5 px-6 rounded-lg bg-[#B8F36B] text-[#101110] text-xs font-mono font-bold hover:brightness-105 transition-all flex items-center space-x-2"
@@ -3302,28 +3462,91 @@ export default function AdminPortalPage() {
                       >
                         {!isEditing ? (
                           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                            <div className="space-y-1">
-                              <div className="flex flex-wrap items-center gap-2">
-                                <span className="font-bold text-base text-[#F2F2EC]">{c.name}</span>
-                                <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#101110] text-[#B8F36B] border border-[#262A26]">
-                                  {c.badge || "Verified"}
-                                </span>
+                            <div className="flex items-start space-x-4">
+                              {/* Certificate Thumbnail / Upload Trigger */}
+                              <div className="relative w-16 h-16 rounded-xl bg-[#101110] border border-[#2B302B] shrink-0 overflow-hidden flex items-center justify-center group/cert-thumb">
+                                {c.imageUrl ? (
+                                  <img
+                                    src={c.imageUrl}
+                                    alt={c.name}
+                                    className="w-full h-full object-contain p-1"
+                                  />
+                                ) : (
+                                  <div className="flex flex-col items-center justify-center p-1 text-center">
+                                    <ShieldCheck className="w-6 h-6 text-[#B8F36B]" />
+                                    <span className="text-[9px] font-mono text-[#999E97] mt-0.5">{c.badge || "Cert"}</span>
+                                  </div>
+                                )}
+                                <label className="absolute inset-0 bg-black/75 opacity-0 group-hover/cert-thumb:opacity-100 flex items-center justify-center cursor-pointer transition-opacity" title="Upload new badge/image">
+                                  <Upload className="w-4 h-4 text-[#B8F36B]" />
+                                  <input
+                                    type="file"
+                                    accept="image/*"
+                                    className="hidden"
+                                    onChange={async (e) => {
+                                      const file = e.target.files?.[0];
+                                      if (file) {
+                                        await handleUploadCertBadgeDirect(c.id, file);
+                                      }
+                                    }}
+                                  />
+                                </label>
                               </div>
-                              <p className="text-xs text-[#999E97]">
-                                {c.issuer} • {c.issued} • ID: {c.credentialId}
-                              </p>
-                              <a
-                                href={c.verificationUrl}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="text-xs font-mono text-[#B8F36B] hover:underline inline-flex items-center gap-1"
-                              >
-                                <span>Verify Credential</span>
-                                <ExternalLink className="w-3 h-3" />
-                              </a>
+
+                              <div className="space-y-1">
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <span className="font-bold text-base text-[#F2F2EC]">{c.name}</span>
+                                  <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#101110] text-[#B8F36B] border border-[#262A26]">
+                                    {c.badge || "Verified"}
+                                  </span>
+                                </div>
+                                <p className="text-xs text-[#999E97]">
+                                  {c.issuer} • {c.issued} • ID: {c.credentialId}
+                                </p>
+                                <div className="flex items-center space-x-3 pt-0.5">
+                                  <a
+                                    href={c.verificationUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="text-xs font-mono text-[#B8F36B] hover:underline inline-flex items-center gap-1"
+                                  >
+                                    <span>Verify</span>
+                                    <ExternalLink className="w-3 h-3" />
+                                  </a>
+                                  {c.imageUrl && (
+                                    <a
+                                      href={c.imageUrl}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="text-xs font-mono text-[#999E97] hover:text-[#F2F2EC] inline-flex items-center gap-1"
+                                    >
+                                      <ImageIcon className="w-3 h-3 text-[#B8F36B]" />
+                                      <span>View Image</span>
+                                    </a>
+                                  )}
+                                </div>
+                              </div>
                             </div>
 
                             <div className="flex items-center space-x-2.5">
+                              {/* Direct Upload Image Button */}
+                              <label className="cursor-pointer inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg bg-[#141614] border border-[#2B302B] hover:border-[#B8F36B] text-xs font-mono text-[#D1D5DB] hover:text-[#B8F36B] transition-all">
+                                <Upload className="w-3.5 h-3.5 text-[#B8F36B]" />
+                                <span>{uploadingCertId === c.id ? "Uploading..." : "Upload Image"}</span>
+                                <input
+                                  type="file"
+                                  accept="image/*"
+                                  className="hidden"
+                                  disabled={uploadingCertId === c.id}
+                                  onChange={async (e) => {
+                                    const file = e.target.files?.[0];
+                                    if (file) {
+                                      await handleUploadCertBadgeDirect(c.id, file);
+                                    }
+                                  }}
+                                />
+                              </label>
+
                               <button
                                 type="button"
                                 onClick={() => handleStartEditCert(c)}
@@ -3460,6 +3683,57 @@ export default function AdminPortalPage() {
                                 }
                                 className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
                               />
+                            </div>
+
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
+                              <div className="space-y-1">
+                                <label className="text-[11px] font-mono uppercase text-[#999E97]">
+                                  Certificate Image / Badge URL
+                                </label>
+                                <input
+                                  type="text"
+                                  value={editCertForm.imageUrl}
+                                  onChange={(e) =>
+                                    setEditCertForm({
+                                      ...editCertForm,
+                                      imageUrl: e.target.value,
+                                    })
+                                  }
+                                  placeholder="/certificates/gcp-pml.png or https://..."
+                                  className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
+                                />
+                              </div>
+
+                              <div className="pt-5">
+                                <label className="cursor-pointer inline-flex items-center space-x-2 px-4 py-2 rounded-lg bg-[#101110] border border-dashed border-[#3A403A] hover:border-[#B8F36B] text-xs font-mono text-[#D1D5DB] hover:text-[#B8F36B] transition-all">
+                                  <Upload className="w-3.5 h-3.5 text-[#B8F36B]" />
+                                  <span>Upload New Badge/Image</span>
+                                  <input
+                                    type="file"
+                                    accept="image/*"
+                                    className="hidden"
+                                    onChange={async (e) => {
+                                      const file = e.target.files?.[0];
+                                      if (file) {
+                                        try {
+                                          const res = await adminUploadCertificationBadge(
+                                            c.id,
+                                            file,
+                                            adminKey
+                                          );
+                                          setEditCertForm({
+                                            ...editCertForm,
+                                            imageUrl: res.imageUrl,
+                                          });
+                                          triggerStatus("Uploaded certificate image!");
+                                        } catch (err: any) {
+                                          triggerStatus(err.message || "Failed to upload image");
+                                        }
+                                      }
+                                    }}
+                                  />
+                                </label>
+                              </div>
                             </div>
 
                             <div className="flex justify-end space-x-3 pt-2">

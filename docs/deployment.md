@@ -10,6 +10,8 @@ The repository includes a ready-to-run `docker-compose.yml` with built-in networ
 
 ### 1. Build and Run Containers
 
+Copy `backend/.env.example` to `backend/.env` and set a unique `ADMIN_SECRET_KEY` before starting Compose.
+
 On your VPS (e.g., Ubuntu, Debian, AWS EC2, or DigitalOcean Droplet):
 
 ```bash
@@ -66,6 +68,7 @@ sudo certbot --nginx -d rushikesh.dev
 5. Configure Environment Variables:
    - `ENVIRONMENT=production`
    - `ADMIN_SECRET_KEY=your-secure-custom-key`
+   - `CORS_ORIGINS=["https://your-vercel-site.vercel.app"]`
    - `GEMINI_API_KEY=your_gemini_api_key`
    - `OPENAI_API_KEY=your_openai_api_key`
 6. Note your backend URL (e.g. `https://rushikesh-api.onrender.com`).

@@ -7,6 +7,7 @@ class ContactInfo(BaseModel):
     linkedin: str
     github: str
     resumeUrl: str
+    coverLetterUrl: Optional[str] = "/cover-letter.pdf"
 
 class BeliefItem(BaseModel):
     number: str
@@ -133,6 +134,7 @@ class UpdateProfileRequest(BaseModel):
     linkedin: Optional[str] = None
     github: Optional[str] = None
     resumeUrl: Optional[str] = None
+    coverLetterUrl: Optional[str] = None
     profileLinks: Optional[List[Dict[str, Any]]] = None
     achievements: Optional[List[Dict[str, Any]]] = None
     beliefs: Optional[List[Dict[str, Any]]] = None

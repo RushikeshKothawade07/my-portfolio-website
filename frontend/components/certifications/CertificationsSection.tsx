@@ -205,7 +205,7 @@ export function CertificationsSection({ certifications, achievements = [] }: Cer
                       rel="noopener noreferrer"
                       className="inline-flex items-center space-x-1.5 text-sm font-mono text-[#B8F36B] hover:underline font-bold"
                     >
-                      <span>Verify on Credly</span>
+                      <span>Verify</span>
                       <ExternalLink className="w-4 h-4" />
                     </a>
                   </div>

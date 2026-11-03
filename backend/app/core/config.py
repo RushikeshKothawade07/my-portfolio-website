@@ -1,25 +1,27 @@
 import os
+import json
 from pydantic_settings import BaseSettings, SettingsConfigDict
-from typing import List
+from typing import List, Union
 
 class Settings(BaseSettings):
     PROJECT_NAME: str = "Rushikesh Kothawade - AI Engineer Portfolio API"
     VERSION: str = "1.0.0"
     ENVIRONMENT: str = os.getenv("ENVIRONMENT", "development")
     
-    # Database
+    # Database (supports Neon PostgreSQL & SQLite)
     DATABASE_URL: str = os.getenv("DATABASE_URL", "sqlite+aiosqlite:///./portfolio.db")
     
-    # Admin Key for the management UI (User can change this in .env)
+    # Admin access secret key
     ADMIN_SECRET_KEY: str = os.getenv("ADMIN_SECRET_KEY", "rushikesh-admin-2026")
     
-    # CORS
-    CORS_ORIGINS: List[str] = [
+    # Vercel Blob Token for persistent cloud uploads
+    BLOB_READ_WRITE_TOKEN: str = os.getenv("BLOB_READ_WRITE_TOKEN", "")
+    
+    # CORS: Accepts JSON string, comma-separated string, or list
+    CORS_ORIGINS: Union[List[str], str] = [
         "http://localhost:3000",
         "http://127.0.0.1:3000",
-        "http://localhost:8000",
-        "http://127.0.0.1:8000",
-        "*"
+        "https://*.vercel.app",
     ]
     
     # AI Chatbot configuration
@@ -28,8 +30,25 @@ class Settings(BaseSettings):
     OPENAI_API_KEY: str = os.getenv("OPENAI_API_KEY", "")
     
     # Rate Limiting
-    CHAT_RATE_LIMIT_PER_MINUTE: int = int(os.getenv("CHAT_RATE_LIMIT_PER_MINUTE", "20"))
-    CONTACT_RATE_LIMIT_PER_MINUTE: int = int(os.getenv("CONTACT_RATE_LIMIT_PER_MINUTE", "5"))
+    CHAT_RATE_LIMIT_PER_MINUTE: int = int(os.getenv("CHAT_RATE_LIMIT_PER_MINUTE", "60"))
+    CONTACT_RATE_LIMIT_PER_MINUTE: int = int(os.getenv("CONTACT_RATE_LIMIT_PER_MINUTE", "10"))
+
+    def get_cors_origins(self) -> List[str]:
+        raw = self.CORS_ORIGINS
+        if isinstance(raw, list):
+            return raw
+        if isinstance(raw, str):
+            raw_str = raw.strip()
+            if raw_str.startswith("[") and raw_str.endswith("]"):
+                try:
+                    return json.loads(raw_str)
+                except Exception:
+                    pass
+            if "," in raw_str:
+                return [o.strip() for o in raw_str.split(",") if o.strip()]
+            if raw_str:
+                return [raw_str]
+        return ["*"]
 
     model_config = SettingsConfigDict(env_file=".env", extra="allow")
 

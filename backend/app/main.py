@@ -14,27 +14,44 @@ from app.api.routes_contact import router as contact_router
 from app.api.routes_admin import router as admin_router
 from app.api.routes_health import router as health_router
 
-@asynccontextmanager
-async def lifespan(app: FastAPI):
-    # Create DB tables
-    async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)
-        
-        # Safe migration for newly added columns in SQLite
-        migrations = [
-            "ALTER TABLE profiles ADD COLUMN profile_links JSON",
-            "ALTER TABLE profiles ADD COLUMN achievements JSON",
-            "ALTER TABLE profiles ADD COLUMN beliefs JSON",
-            "ALTER TABLE profiles ADD COLUMN hero_title VARCHAR(255)",
-            "ALTER TABLE profiles ADD COLUMN hero_description TEXT",
-            "ALTER TABLE profiles ADD COLUMN custom_sections JSON",
-            "ALTER TABLE certifications ADD COLUMN image_url VARCHAR(500)",
-        ]
-        for sql in migrations:
+def sync_ensure_schema(connection):
+    Base.metadata.create_all(connection)
+    
+    from sqlalchemy import inspect, text
+    inspector = inspect(connection)
+    existing_tables = inspector.get_table_names()
+    
+    if "profiles" in existing_tables:
+        existing_cols = {c["name"] for c in inspector.get_columns("profiles")}
+        column_defs = {
+            "profile_links": "JSON",
+            "achievements": "JSON",
+            "beliefs": "JSON",
+            "hero_title": "VARCHAR(255)",
+            "hero_description": "TEXT",
+            "custom_sections": "JSON",
+            "cover_letter_url": "VARCHAR(255) DEFAULT '/cover-letter.pdf'",
+        }
+        for col_name, col_type in column_defs.items():
+            if col_name not in existing_cols:
+                try:
+                    connection.execute(text(f"ALTER TABLE profiles ADD COLUMN {col_name} {col_type}"))
+                except Exception:
+                    pass
+                    
+    if "certifications" in existing_tables:
+        cert_cols = {c["name"] for c in inspector.get_columns("certifications")}
+        if "image_url" not in cert_cols:
             try:
-                await conn.execute(text(sql))
+                connection.execute(text("ALTER TABLE certifications ADD COLUMN image_url VARCHAR(500)"))
             except Exception:
                 pass
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Create DB tables & ensure columns are safely migrated
+    async with engine.begin() as conn:
+        await conn.run_sync(sync_ensure_schema)
     
     # Auto-seed initial profile knowledge if database is empty
     async with AsyncSessionLocal() as session:
@@ -50,10 +67,11 @@ app = FastAPI(
     redoc_url="/redoc"
 )
 
-# CORS configuration
+# CORS configuration (supports localhost, custom domain, and Vercel deployments)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=settings.CORS_ORIGINS,
+    allow_origins=settings.get_cors_origins(),
+    allow_origin_regex=r"https://.*\.vercel\.app",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

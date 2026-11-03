@@ -77,6 +77,8 @@ portfolio/
 ## 🚀 Quickstart
 
 ### 1. Start the FastAPI Backend
+Copy `backend/.env.example` to `backend/.env` and set a unique `ADMIN_SECRET_KEY`.
+
 ```bash
 cd backend
 
@@ -90,9 +92,9 @@ python -m venv portfolio-venv
 
 pip install -r requirements.txt
 pytest
-uvicorn app.main:app --reload --port 8001
+uvicorn app.main:app --reload --port 8000
 ```
-*API running at `http://localhost:8001`. Swagger docs at `http://localhost:8001/docs`.*
+*API running at `http://localhost:8000`. Swagger docs at `http://localhost:8000/docs`.*
 
 ### 2. Start the Next.js Frontend
 ```bash
@@ -102,7 +104,7 @@ npm install
 npm run dev
 ```
 *Portfolio accessible at `http://localhost:3000`.*
-*Admin Management Portal at `http://localhost:3000/admin` (Key: `rushikesh-admin-2026`).*
+*Admin Management Portal at `http://localhost:3000/admin` (use the `ADMIN_SECRET_KEY` from `backend/.env`).*
 
 ### 3. Deploying to Vercel & Production
 
@@ -110,7 +112,7 @@ npm run dev
 1. Push this repository to GitHub (`git push -u origin main`).
 2. Go to [Vercel](https://vercel.com) and click **"Add New Project"** -> import your GitHub repository.
 3. In the project setup screen:
-   - **Root Directory**: Select `frontend` (or keep root with included `vercel.json`).
+   - **Root Directory**: Select `frontend`.
    - **Framework Preset**: Next.js (auto-detected).
    - **Environment Variables**: Add `NEXT_PUBLIC_API_URL` pointing to your deployed backend (e.g. `https://your-api.onrender.com`).
 4. Click **Deploy**. Vercel will build and host your portfolio with instant worldwide CDN caching.
@@ -121,11 +123,13 @@ npm run dev
 3. Set **Build Command**: `pip install -r requirements.txt`.
 4. Set **Start Command**: `uvicorn app.main:app --host 0.0.0.0 --port $PORT`.
 5. Add Environment Variables:
-   - `ADMIN_SECRET_KEY=rushikesh-admin-2026`
+   - `ADMIN_SECRET_KEY`: a unique, long secret
    - `GEMINI_API_KEY` (optional)
    - `OPENAI_API_KEY` (optional)
 
 ### 4. Docker Deployment
+Copy `backend/.env.example` to `backend/.env` and set a unique `ADMIN_SECRET_KEY` before starting Compose.
+
 ```bash
 docker compose up -d --build
 ```

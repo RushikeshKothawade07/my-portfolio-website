@@ -1,7 +1,7 @@
 import { Profile, Project, ContactFormData } from "./types";
 import { initialProfile } from "../data/initialProfile";
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8001";
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
 export async function getProfile(): Promise<Profile> {
   try {
@@ -97,6 +97,12 @@ export async function verifyAdminKey(key: string): Promise<boolean> {
   } catch {
     return false;
   }
+}
+
+export async function adminReloadRag() {
+  const res = await fetch(`${API_BASE}/api/chat/reload-rag`, { method: "POST" });
+  if (!res.ok) throw new Error("Failed to reload chatbot knowledge");
+  return res.json();
 }
 
 export async function adminAddSkill(category: string, name: string, key: string) {
@@ -337,9 +343,31 @@ export async function adminDeleteCertification(certId: string, key: string) {
   return res.json();
 }
 
-export async function adminUploadFile(file: File, key: string) {
+export async function adminUploadCertificationBadge(certId: string, file: File, key: string) {
   const formData = new FormData();
   formData.append("file", file);
+
+  const res = await fetch(`${API_BASE}/api/admin/certifications/${encodeURIComponent(certId)}/upload-image`, {
+    method: "POST",
+    headers: {
+      "x-admin-key": key,
+    },
+    body: formData,
+  });
+
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail || "Failed to upload certification image");
+  }
+  return res.json();
+}
+
+export async function adminUploadFile(file: File, key: string, docType?: string) {
+  const formData = new FormData();
+  formData.append("file", file);
+  if (docType) {
+    formData.append("doc_type", docType);
+  }
 
   const res = await fetch(`${API_BASE}/api/admin/upload-file`, {
     method: "POST",

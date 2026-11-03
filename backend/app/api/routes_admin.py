@@ -17,8 +17,13 @@ from app.schemas.profile_schemas import (
     AdminAuthRequest, CreateProjectRequest, UpdateProjectRequest, CreateSkillRequest, UpdateSkillRequest,
     CreateCertificationRequest, UpdateCertificationRequest, UpdateProfileRequest, CreateExperienceRequest, UpdateExperienceRequest
 )
+from app.services.storage_service import upload_persistent_file
 
 router = APIRouter(prefix="/api/admin", tags=["Admin Management"])
+
+def require_admin_secret():
+    if not settings.ADMIN_SECRET_KEY:
+        raise HTTPException(status_code=503, detail="Admin access is not configured")
 
 def get_frontend_projects_dir() -> Path:
     frontend_dir = Path(__file__).resolve().parent.parent.parent.parent / "frontend" / "public" / "projects"
@@ -41,12 +46,14 @@ def get_frontend_uploads_dir() -> Path:
     return frontend_dir
 
 def verify_admin_key(x_admin_key: str = Header(None)):
+    require_admin_secret()
     if not x_admin_key or x_admin_key != settings.ADMIN_SECRET_KEY:
         raise HTTPException(status_code=401, detail="Invalid admin authorization key")
     return True
 
 @router.post("/verify")
 async def verify_key(payload: AdminAuthRequest):
+    require_admin_secret()
     if payload.key == settings.ADMIN_SECRET_KEY:
         return {"authenticated": True}
     raise HTTPException(status_code=401, detail="Invalid admin key")
@@ -172,15 +179,16 @@ async def upload_project_image(
     if len(contents) > 15 * 1024 * 1024:
         raise HTTPException(status_code=400, detail="Image file exceeds 15MB limit.")
     
-    target_dir = get_frontend_projects_dir()
     filename = f"{proj.slug}{ext}"
-    target_path = target_dir / filename
+    uploaded_url = await upload_persistent_file(
+        contents=contents,
+        filename=filename,
+        content_type=file.content_type or "image/png",
+        subfolder="projects"
+    )
     
-    with open(target_path, "wb") as f:
-        f.write(contents)
-    
-    # Store image URL in DB with timestamp query param for immediate cache busting
-    proj.image_url = f"/projects/{filename}?t={int(time.time())}"
+    # Store image URL in DB for permanent access
+    proj.image_url = uploaded_url
     await db.commit()
     await db.refresh(proj)
     
@@ -215,17 +223,18 @@ async def upload_general_image(
     if len(contents) > 15 * 1024 * 1024:
         raise HTTPException(status_code=400, detail="Image file exceeds 15MB limit.")
     
-    target_dir = get_frontend_projects_dir()
     clean_slug = re.sub(r'[^a-zA-Z0-9_-]', '', slug) if slug else f"project_{int(time.time())}_{uuid.uuid4().hex[:6]}"
     filename = f"{clean_slug}{ext}"
-    target_path = target_dir / filename
-    
-    with open(target_path, "wb") as f:
-        f.write(contents)
+    uploaded_url = await upload_persistent_file(
+        contents=contents,
+        filename=filename,
+        content_type=file.content_type or "image/png",
+        subfolder="projects"
+    )
         
     return {
         "success": True,
-        "imageUrl": f"/projects/{filename}?t={int(time.time())}",
+        "imageUrl": uploaded_url,
         "filename": filename
     }
 
@@ -416,15 +425,16 @@ async def upload_experience_logo(
     if len(contents) > 10 * 1024 * 1024:
         raise HTTPException(status_code=400, detail="Logo file exceeds 10MB limit.")
         
-    target_dir = get_frontend_logos_dir()
     clean_id = re.sub(r'[^a-zA-Z0-9_-]', '', exp.id)
     filename = f"{clean_id}{ext}"
-    target_path = target_dir / filename
-    
-    with open(target_path, "wb") as f:
-        f.write(contents)
+    uploaded_url = await upload_persistent_file(
+        contents=contents,
+        filename=filename,
+        content_type=file.content_type or "image/png",
+        subfolder="logos"
+    )
         
-    exp.logo_url = f"/logos/{filename}?t={int(time.time())}"
+    exp.logo_url = uploaded_url
     await db.commit()
     await db.refresh(exp)
     
@@ -504,10 +514,57 @@ async def delete_certification(
     await db.commit()
     return {"success": True, "message": "Certification deleted"}
 
-# Upload general file (images, certificates, awards, logos)
+@router.post("/certifications/{cert_id}/upload-image")
+async def upload_certification_image(
+    cert_id: str,
+    file: UploadFile = File(...),
+    db: AsyncSession = Depends(get_db),
+    authorized: bool = Depends(verify_admin_key)
+):
+    res = await db.execute(select(CertificationModel).where(CertificationModel.id == cert_id))
+    cert = res.scalars().first()
+    if not cert:
+        raise HTTPException(status_code=404, detail=f"Certification '{cert_id}' not found")
+        
+    ext = os.path.splitext(file.filename or "")[1].lower()
+    if ext not in [".png", ".jpg", ".jpeg", ".webp", ".svg"]:
+        raise HTTPException(status_code=400, detail="Invalid image format. Allowed: PNG, JPG, JPEG, WEBP, SVG.")
+        
+    contents = await file.read()
+    if len(contents) > 15 * 1024 * 1024:
+        raise HTTPException(status_code=400, detail="File exceeds 15MB limit.")
+        
+    clean_id = re.sub(r'[^a-zA-Z0-9_-]', '', cert.id)
+    filename = f"{clean_id}{ext}"
+    uploaded_url = await upload_persistent_file(
+        contents=contents,
+        filename=filename,
+        content_type=file.content_type or "image/png",
+        subfolder="certificates"
+    )
+        
+    cert.image_url = uploaded_url
+    await db.commit()
+    await db.refresh(cert)
+    
+    try:
+        from app.services.chatbot_service import reload_rag_knowledge_base
+        reload_rag_knowledge_base()
+    except Exception:
+        pass
+        
+    return {
+        "success": True,
+        "imageUrl": cert.image_url,
+        "filename": filename,
+        "message": f"Successfully updated image for {cert.name}"
+    }
+
+# Upload general file (images, certificates, awards, logos, resumes, cover letters)
 @router.post("/upload-file")
 async def upload_file(
     file: UploadFile = File(...),
+    doc_type: Optional[str] = Form(None),
     authorized: bool = Depends(verify_admin_key)
 ):
     ext = os.path.splitext(file.filename or "")[1].lower()
@@ -518,20 +575,50 @@ async def upload_file(
         )
     
     contents = await file.read()
-    if len(contents) > 20 * 1024 * 1024:
-        raise HTTPException(status_code=400, detail="File exceeds 20MB limit.")
+    if len(contents) > 25 * 1024 * 1024:
+        raise HTTPException(status_code=400, detail="File exceeds 25MB limit.")
     
-    target_dir = get_frontend_uploads_dir()
+    timestamp = int(time.time())
+    
+    # Direct replacement for main PDF documents
+    if doc_type == "resume" and ext == ".pdf":
+        uploaded_url = await upload_persistent_file(
+            contents=contents,
+            filename=f"resume_{timestamp}.pdf",
+            content_type="application/pdf",
+            subfolder="documents"
+        )
+        return {
+            "success": True,
+            "url": uploaded_url,
+            "filename": "resume.pdf"
+        }
+        
+    if doc_type == "cover_letter" and ext == ".pdf":
+        uploaded_url = await upload_persistent_file(
+            contents=contents,
+            filename=f"cover_letter_{timestamp}.pdf",
+            content_type="application/pdf",
+            subfolder="documents"
+        )
+        return {
+            "success": True,
+            "url": uploaded_url,
+            "filename": "cover-letter.pdf"
+        }
+    
     clean_stem = re.sub(r'[^a-zA-Z0-9_-]', '', Path(file.filename or "file").stem)[:40]
-    filename = f"{clean_stem}_{int(time.time())}{ext}"
-    target_path = target_dir / filename
-    
-    with open(target_path, "wb") as f:
-        f.write(contents)
+    filename = f"{clean_stem}_{timestamp}{ext}"
+    uploaded_url = await upload_persistent_file(
+        contents=contents,
+        filename=filename,
+        content_type=file.content_type or "application/octet-stream",
+        subfolder="uploads"
+    )
         
     return {
         "success": True,
-        "url": f"/uploads/{filename}?t={int(time.time())}",
+        "url": uploaded_url,
         "filename": filename
     }
 
@@ -571,6 +658,8 @@ async def update_profile(
         profile.github = p.github
     if p.resumeUrl is not None:
         profile.resume_url = p.resumeUrl
+    if p.coverLetterUrl is not None:
+        profile.cover_letter_url = p.coverLetterUrl
     if p.profileLinks is not None:
         profile.profile_links = p.profileLinks
     if p.achievements is not None:

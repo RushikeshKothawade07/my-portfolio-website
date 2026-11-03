@@ -51,23 +51,14 @@ pip install -r requirements.txt
 
 ### 2.3 Environment Configuration
 
-Create or inspect `.env`:
+Copy `.env.example` to `.env` in `backend/`, then set a unique admin key:
 ```env
 ENVIRONMENT=development
 DATABASE_URL=sqlite+aiosqlite:///./portfolio.db
 
-# Secret key for the /admin portal
-ADMIN_SECRET_KEY=rushikesh-admin-2026
-
-# Optional: Add your Gemini or OpenAI API keys if desired.
-# If left blank, the built-in grounded semantic engine answers questions accurately!
-AI_PROVIDER=auto
-GEMINI_API_KEY=
-OPENAI_API_KEY=
-
-CHAT_RATE_LIMIT_PER_MINUTE=20
-CONTACT_RATE_LIMIT_PER_MINUTE=5
+ADMIN_SECRET_KEY=replace-with-your-own-long-random-secret
 ```
+The other optional settings and API keys are documented in `.env.example`. Never commit `.env` or use the placeholder in production.
 
 ### 2.4 Run Backend Unit & Integration Tests
 
@@ -104,7 +95,7 @@ npm run dev
 
 - Web application is running at: `http://localhost:3000`
 - Admin Management Portal: `http://localhost:3000/admin`
-  *(Password: `rushikesh-admin-2026`)*
+  *(Use the `ADMIN_SECRET_KEY` configured in `backend/.env`.)*
 
 ### 3.2 Production Build Verification
 
@@ -122,5 +113,5 @@ npm start
 2. **Interactive Canvas**: Move your mouse over the abstract agent topology in the Hero section.
 3. **Command Palette**: Press `Cmd + K` (or `Ctrl + K`) on your keyboard to navigate anywhere.
 4. **AI Assistant**: Click **Ask Rushikesh AI** in the bottom-right corner and test questions such as *"Tell me about BidCraft"* or *"What is his experience with RAG?"*.
-5. **Admin Portal**: Open `http://localhost:3000/admin`, log in with `rushikesh-admin-2026`, and add a new skill (e.g., `DeepSeek R1`). Return to the home page to see it appear live under **Stack**!
+5. **Admin Portal**: Open `http://localhost:3000/admin`, log in with the `ADMIN_SECRET_KEY` configured in `backend/.env`, and add a new skill (e.g., `DeepSeek R1`). Return to the home page to see it appear live under **Stack**!
 6. **Contact Form**: Scroll to **Get in Touch**, submit a test message, and check the admin portal inbox to verify persistence.

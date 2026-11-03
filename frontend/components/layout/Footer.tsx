@@ -47,11 +47,23 @@ export function Footer({ contacts }: FooterProps) {
             <p className="text-base text-[#E5E7EB] max-w-md leading-relaxed">
               AI Engineer building production-ready GenAI architectures, multi-agent workflows, and scalable backend infrastructure. Thinking beyond the model.
             </p>
-            <div className="inline-flex items-center space-x-2.5 px-3.5 py-2 rounded-lg bg-[#141614] border border-[#262A26] text-sm font-mono text-[#D1D5DB]">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#B8F36B]"></span>
-              <span>Pune / Bengaluru, India</span>
-              <span className="text-[#333833]">|</span>
-              <span className="text-[#F9FAFB] font-semibold">{istTime ? `${istTime} IST` : "IST"}</span>
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <div className="inline-flex items-center space-x-2.5 px-3.5 py-2 rounded-lg bg-[#141614] border border-[#262A26] text-sm font-mono text-[#D1D5DB]">
+                <span className="w-2.5 h-2.5 rounded-full bg-[#B8F36B]"></span>
+                <span>Pune / Bengaluru, India</span>
+                <span className="text-[#333833]">|</span>
+                <span className="text-[#F9FAFB] font-semibold">{istTime ? `${istTime} IST` : "IST"}</span>
+              </div>
+              <a
+                href={contacts.coverLetterUrl || "/cover-letter.pdf"}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center space-x-2 px-3.5 py-2 rounded-lg bg-[#141614] hover:bg-[#1E221E] border border-[#262A26] hover:border-[#B8F36B]/50 text-xs sm:text-sm font-mono text-[#F9FAFB] hover:text-[#B8F36B] transition-all font-semibold"
+                title="Download Rushikesh's Cover Letter"
+              >
+                <FileText className="w-3.5 h-3.5 text-[#B8F36B]" />
+                <span>Download Cover Letter</span>
+              </a>
             </div>
           </div>
 
@@ -101,6 +113,17 @@ export function Footer({ contacts }: FooterProps) {
                 >
                   <FileText className="w-4 h-4 text-[#B8F36B]" />
                   <span>Curriculum Vitae</span>
+                </a>
+              </li>
+              <li>
+                <a
+                  href={contacts.coverLetterUrl || "/cover-letter.pdf"}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center space-x-2 text-[#D1D5DB] hover:text-[#B8F36B] transition-colors"
+                >
+                  <FileText className="w-4 h-4 text-[#B8F36B]" />
+                  <span>Cover Letter</span>
                 </a>
               </li>
             </ul>

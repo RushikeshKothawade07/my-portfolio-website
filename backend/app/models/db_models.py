@@ -21,6 +21,7 @@ class ProfileModel(Base):
     linkedin = Column(String(255), nullable=False)
     github = Column(String(255), nullable=False)
     resume_url = Column(String(255), default="/resume.pdf")
+    cover_letter_url = Column(String(255), default="/cover-letter.pdf")
     profile_links = Column(JSON, nullable=True) # Engineering Footprint & Social links
     achievements = Column(JSON, nullable=True) # Competitive awards & honors
     beliefs = Column(JSON, nullable=True) # Engineering philosophy & beliefs

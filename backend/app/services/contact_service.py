@@ -73,17 +73,21 @@ async def handle_contact_submission(
     await db.commit()
     await db.refresh(message)
 
-    # 3. Asynchronously dispatch real email notification to Rushikesh
+    # 3. Synchronously dispatch real email notification within request lifecycle (Serverless safe)
     target_email = os.getenv("NOTIFICATION_EMAIL", "rushikeshkothawade21@gmail.com")
-    asyncio.create_task(
-        asyncio.to_thread(
-            send_email_sync,
-            target_email,
-            form_data.name.strip(),
-            form_data.email.strip(),
-            form_data.subject.strip(),
-            form_data.message.strip()
+    try:
+        await asyncio.wait_for(
+            asyncio.to_thread(
+                send_email_sync,
+                target_email,
+                form_data.name.strip(),
+                form_data.email.strip(),
+                form_data.subject.strip(),
+                form_data.message.strip()
+            ),
+            timeout=4.0
         )
-    )
+    except Exception as e:
+        print(f"[CONTACT EMAIL LOG] Email dispatch note: {e}")
 
     return True
