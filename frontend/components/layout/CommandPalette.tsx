@@ -30,9 +30,10 @@ interface CommandItem {
 
 interface CommandPaletteProps {
   onOpenChatbot?: () => void;
+  resumeUrl?: string;
 }
 
-export function CommandPalette({ onOpenChatbot }: CommandPaletteProps) {
+export function CommandPalette({ onOpenChatbot, resumeUrl }: CommandPaletteProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [query, setQuery] = useState("");
   const router = useRouter();
@@ -122,17 +123,21 @@ export function CommandPalette({ onOpenChatbot }: CommandPaletteProps) {
       },
       category: "Actions",
     },
-    {
-      id: "resume",
-      title: "Download Resume",
-      subtitle: "Open official curriculum vitae (PDF)",
-      icon: FileText,
-      action: () => {
-        setIsOpen(false);
-        window.open("/resume.pdf", "_blank");
-      },
-      category: "Actions",
-    },
+    ...(resumeUrl && resumeUrl !== "/resume.pdf"
+      ? [
+          {
+            id: "resume",
+            title: "Download Resume",
+            subtitle: "Open official curriculum vitae (PDF)",
+            icon: FileText,
+            action: () => {
+              setIsOpen(false);
+              window.open(resumeUrl, "_blank");
+            },
+            category: "Actions" as const,
+          },
+        ]
+      : []),
     {
       id: "leetcode",
       title: "LeetCode Profile",

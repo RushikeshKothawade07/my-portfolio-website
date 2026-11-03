@@ -20,6 +20,10 @@ interface ContactSectionProps {
 }
 
 export function ContactSection({ contacts }: ContactSectionProps) {
+  const resumeUrl =
+    contacts.resumeUrl && contacts.resumeUrl !== "/resume.pdf"
+      ? contacts.resumeUrl
+      : undefined;
   const [copied, setCopied] = useState(false);
   const [formData, setFormData] = useState({
     name: "",
@@ -143,15 +147,17 @@ export function ContactSection({ contacts }: ContactSectionProps) {
                   <span>GitHub</span>
                 </a>
 
-                <a
-                  href={contacts.resumeUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="p-4 rounded-xl bg-[#141614] border border-[#232723] hover:border-[#B8F36B]/50 text-sm font-mono text-[#FFFFFF] flex items-center justify-center space-x-2 transition-all hover:text-[#B8F36B]"
-                >
-                  <FileText className="w-4 h-4 text-[#B8F36B]" />
-                  <span>Resume</span>
-                </a>
+                {resumeUrl && (
+                  <a
+                    href={resumeUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="p-4 rounded-xl bg-[#141614] border border-[#232723] hover:border-[#B8F36B]/50 text-sm font-mono text-[#FFFFFF] flex items-center justify-center space-x-2 transition-all hover:text-[#B8F36B]"
+                  >
+                    <FileText className="w-4 h-4 text-[#B8F36B]" />
+                    <span>Resume</span>
+                  </a>
+                )}
               </div>
             </div>
           </div>

@@ -21,13 +21,14 @@ import { AskRushikeshModal } from "../components/chatbot/AskRushikeshModal";
 
 export default function HomePage() {
   const [profile, setProfile] = useState<Profile>(initialProfile);
+  const [profileLoaded, setProfileLoaded] = useState(false);
   const [isChatOpen, setIsChatOpen] = useState(false);
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
 
   useEffect(() => {
     getProfile().then((data) => {
       if (data) setProfile(data);
-    });
+    }).finally(() => setProfileLoaded(true));
   }, []);
 
   return (
@@ -47,7 +48,11 @@ export default function HomePage() {
           currentRole={profile.currentRole}
           location={profile.location}
           yearsOfExperience={profile.yearsOfExperience}
-          resumeUrl={profile.contacts?.resumeUrl}
+          resumeUrl={
+            profileLoaded && profile.contacts?.resumeUrl !== "/resume.pdf"
+              ? profile.contacts?.resumeUrl
+              : undefined
+          }
         />
 
         {/* 01 / PROFILE */}
@@ -99,7 +104,14 @@ export default function HomePage() {
       />
 
       {/* Command Palette (⌘K) */}
-      <CommandPalette onOpenChatbot={() => setIsChatOpen(true)} />
+      <CommandPalette
+        onOpenChatbot={() => setIsChatOpen(true)}
+        resumeUrl={
+          profileLoaded && profile.contacts?.resumeUrl !== "/resume.pdf"
+            ? profile.contacts?.resumeUrl
+            : undefined
+        }
+      />
     </div>
   );
 }

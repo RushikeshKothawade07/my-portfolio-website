@@ -21,7 +21,7 @@ export function Hero({
   currentRole = "DELOITTE • INDIA",
   location = "India",
   yearsOfExperience = "2.5+ Years",
-  resumeUrl = "/resume.pdf",
+  resumeUrl,
 }: HeroProps) {
   // Split title if it contains periods or line breaks for editorial rendering
   const titleWords = title.split(".").map((w) => w.trim()).filter(Boolean);
@@ -83,16 +83,18 @@ export function Hero({
                 <span>Let&apos;s Connect</span>
               </Link>
 
-              <a
-                href={resumeUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center space-x-2 px-3.5 py-3 text-xs font-mono text-[#D1D5DB] hover:text-[#B8F36B] transition-colors"
-                title="Download Rushikesh's Resume"
-              >
-                <Download className="w-3.5 h-3.5 text-[#B8F36B]" />
-                <span>Resume (PDF)</span>
-              </a>
+              {resumeUrl && (
+                <a
+                  href={resumeUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center space-x-2 px-3.5 py-3 text-xs font-mono text-[#D1D5DB] hover:text-[#B8F36B] transition-colors"
+                  title="Download Rushikesh's Resume"
+                >
+                  <Download className="w-3.5 h-3.5 text-[#B8F36B]" />
+                  <span>Resume (PDF)</span>
+                </a>
+              )}
             </div>
 
             {/* Metadata Stats */}

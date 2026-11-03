@@ -11,6 +11,14 @@ interface FooterProps {
 
 export function Footer({ contacts }: FooterProps) {
   const [istTime, setIstTime] = useState("");
+  const resumeUrl =
+    contacts.resumeUrl && contacts.resumeUrl !== "/resume.pdf"
+      ? contacts.resumeUrl
+      : undefined;
+  const coverLetterUrl =
+    contacts.coverLetterUrl && contacts.coverLetterUrl !== "/cover-letter.pdf"
+      ? contacts.coverLetterUrl
+      : undefined;
 
   useEffect(() => {
     const updateTime = () => {
@@ -54,16 +62,18 @@ export function Footer({ contacts }: FooterProps) {
                 <span className="text-[#333833]">|</span>
                 <span className="text-[#F9FAFB] font-semibold">{istTime ? `${istTime} IST` : "IST"}</span>
               </div>
-              <a
-                href={contacts.coverLetterUrl || "/cover-letter.pdf"}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center space-x-2 px-3.5 py-2 rounded-lg bg-[#141614] hover:bg-[#1E221E] border border-[#262A26] hover:border-[#B8F36B]/50 text-xs sm:text-sm font-mono text-[#F9FAFB] hover:text-[#B8F36B] transition-all font-semibold"
-                title="Download Rushikesh's Cover Letter"
-              >
-                <FileText className="w-3.5 h-3.5 text-[#B8F36B]" />
-                <span>Download Cover Letter</span>
-              </a>
+              {coverLetterUrl && (
+                <a
+                  href={coverLetterUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center space-x-2 px-3.5 py-2 rounded-lg bg-[#141614] hover:bg-[#1E221E] border border-[#262A26] hover:border-[#B8F36B]/50 text-xs sm:text-sm font-mono text-[#F9FAFB] hover:text-[#B8F36B] transition-all font-semibold"
+                  title="Download Rushikesh's Cover Letter"
+                >
+                  <FileText className="w-3.5 h-3.5 text-[#B8F36B]" />
+                  <span>Download Cover Letter</span>
+                </a>
+              )}
             </div>
           </div>
 
@@ -104,28 +114,32 @@ export function Footer({ contacts }: FooterProps) {
                   <span>Email</span>
                 </a>
               </li>
-              <li>
-                <a
-                  href={contacts.resumeUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center space-x-2 text-[#D1D5DB] hover:text-[#B8F36B] transition-colors"
-                >
-                  <FileText className="w-4 h-4 text-[#B8F36B]" />
-                  <span>Curriculum Vitae</span>
-                </a>
-              </li>
-              <li>
-                <a
-                  href={contacts.coverLetterUrl || "/cover-letter.pdf"}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center space-x-2 text-[#D1D5DB] hover:text-[#B8F36B] transition-colors"
-                >
-                  <FileText className="w-4 h-4 text-[#B8F36B]" />
-                  <span>Cover Letter</span>
-                </a>
-              </li>
+              {resumeUrl && (
+                <li>
+                  <a
+                    href={resumeUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center space-x-2 text-[#D1D5DB] hover:text-[#B8F36B] transition-colors"
+                  >
+                    <FileText className="w-4 h-4 text-[#B8F36B]" />
+                    <span>Curriculum Vitae</span>
+                  </a>
+                </li>
+              )}
+              {coverLetterUrl && (
+                <li>
+                  <a
+                    href={coverLetterUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center space-x-2 text-[#D1D5DB] hover:text-[#B8F36B] transition-colors"
+                  >
+                    <FileText className="w-4 h-4 text-[#B8F36B]" />
+                    <span>Cover Letter</span>
+                  </a>
+                </li>
+              )}
             </ul>
           </div>
         </div>
