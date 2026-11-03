@@ -34,18 +34,12 @@ def sync_ensure_schema(connection):
         }
         for col_name, col_type in column_defs.items():
             if col_name not in existing_cols:
-                try:
-                    connection.execute(text(f"ALTER TABLE profiles ADD COLUMN {col_name} {col_type}"))
-                except Exception:
-                    pass
+                connection.execute(text(f"ALTER TABLE profiles ADD COLUMN {col_name} {col_type}"))
                     
     if "certifications" in existing_tables:
         cert_cols = {c["name"] for c in inspector.get_columns("certifications")}
         if "image_url" not in cert_cols:
-            try:
-                connection.execute(text("ALTER TABLE certifications ADD COLUMN image_url VARCHAR(500)"))
-            except Exception:
-                pass
+            connection.execute(text("ALTER TABLE certifications ADD COLUMN image_url VARCHAR(500)"))
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):

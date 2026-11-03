@@ -21,9 +21,15 @@ async def test_neon_url_uses_asyncpg_and_ssl(monkeypatch):
         "postgresql://user:password@ep-example.neon.tech/portfolio?sslmode=require",
     )
 
+    monkeypatch.setattr(
+        settings,
+        "DATABASE_URL",
+        f"{settings.DATABASE_URL}&channel_binding=require",
+    )
     engine = configure_database_engine()
     try:
         assert engine.url.drivername == "postgresql+asyncpg"
         assert "sslmode" not in engine.url.query
+        assert "channel_binding" not in engine.url.query
     finally:
         await engine.dispose()

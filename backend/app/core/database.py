@@ -30,9 +30,15 @@ def configure_database_engine():
         query_params = parse_qs(parsed.query)
         
         # asyncpg requires SSL directly in connect_args, not as ?sslmode= in the query string
-        if "sslmode" in query_params or "ssl" in query_params or "neon.tech" in db_url:
+        if (
+            "sslmode" in query_params
+            or "ssl" in query_params
+            or "channel_binding" in query_params
+            or "neon.tech" in db_url
+        ):
             query_params.pop("sslmode", None)
             query_params.pop("ssl", None)
+            query_params.pop("channel_binding", None)
             new_query = urlencode(query_params, doseq=True)
             db_url = urlunparse((
                 parsed.scheme,
