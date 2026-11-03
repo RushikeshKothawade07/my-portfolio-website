@@ -1,9 +1,10 @@
+import os
+from contextlib import asynccontextmanager
+from pathlib import Path
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
-from pathlib import Path
-from contextlib import asynccontextmanager
-from sqlalchemy import text
+from sqlalchemy import text, inspect
 
 from app.core.config import settings
 from app.core.database import engine, Base, AsyncSessionLocal
@@ -17,7 +18,6 @@ from app.api.routes_health import router as health_router
 def sync_ensure_schema(connection):
     Base.metadata.create_all(connection)
     
-    from sqlalchemy import inspect, text
     inspector = inspect(connection)
     existing_tables = inspector.get_table_names()
     
@@ -98,11 +98,12 @@ def mount_local_frontend_assets(application: FastAPI, public_dir: Path) -> None:
             )
 
 # In local monorepo development, serve checked-in frontend assets from the API.
-# Vercel deploys this backend independently and its filesystem is read-only.
-mount_local_frontend_assets(
-    app,
-    Path(__file__).resolve().parent.parent.parent / "frontend" / "public",
-)
+# On Vercel, the filesystem is read-only and static assets are served directly by the frontend.
+if os.getenv("VERCEL") != "1":
+    mount_local_frontend_assets(
+        app,
+        Path(__file__).resolve().parents[2] / "frontend" / "public",
+    )
 
 @app.get("/")
 async def root():

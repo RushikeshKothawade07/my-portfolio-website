@@ -10,73 +10,53 @@ def configure_database_engine():
 
     if os.getenv("VERCEL") == "1" and raw_url.startswith("sqlite"):
         raise RuntimeError(
-            "Vercel deployments require a persistent PostgreSQL DATABASE_URL; "
-            "SQLite is not supported."
+            "Vercel deployments require a persistent PostgreSQL DATABASE_URL; SQLite is not supported."
         )
     
-    # 1. Check if PostgreSQL URL (Neon Serverless)
+    # 1. PostgreSQL (Neon Serverless)
     is_postgres = (
         raw_url.startswith("postgres://") or
         raw_url.startswith("postgresql://") or
         "neon.tech" in raw_url or
-        "postgresql+asyncpg" in raw_url or
-        "postgresql+psycopg" in raw_url
+        "postgresql+asyncpg" in raw_url
     )
     
     if is_postgres:
-        # Detect available async PostgreSQL driver (prefers asyncpg, falls back to psycopg)
-        driver = None
-        try:
-            import asyncpg
-            driver = "postgresql+asyncpg://"
-        except ImportError:
-            try:
-                import psycopg
-                driver = "postgresql+psycopg://"
-            except ImportError:
-                print("[DATABASE WARNING] Neither asyncpg nor psycopg found. Defaulting to asyncpg.")
-                driver = "postgresql+asyncpg://"
-        
-        # Normalize URL scheme to the active driver
-        clean_target = re.sub(r'^(postgres(?:ql)?(?:\+[a-z0-9_]+)?:\/\/)', driver, raw_url)
-        db_url = clean_target
+        # Standard asyncpg driver for Neon PostgreSQL
+        db_url = re.sub(r'^(postgres(?:ql)?(?:\+[a-z0-9_]+)?:\/\/)', 'postgresql+asyncpg://', raw_url)
         
         connect_args = {}
-        engine_kwargs = {
-            "echo": False,
-            "future": True,
-        }
-        
         parsed = urlparse(db_url)
         query_params = parse_qs(parsed.query)
         
         # asyncpg requires SSL directly in connect_args, not as ?sslmode= in the query string
-        if "asyncpg" in db_url:
-            if "sslmode" in query_params or "ssl" in query_params or "neon.tech" in db_url:
-                query_params.pop("sslmode", None)
-                query_params.pop("ssl", None)
-                new_query = urlencode(query_params, doseq=True)
-                db_url = urlunparse((
-                    parsed.scheme,
-                    parsed.netloc,
-                    parsed.path,
-                    parsed.params,
-                    new_query,
-                    parsed.fragment
-                ))
-                connect_args["ssl"] = True
+        if "sslmode" in query_params or "ssl" in query_params or "neon.tech" in db_url:
+            query_params.pop("sslmode", None)
+            query_params.pop("ssl", None)
+            new_query = urlencode(query_params, doseq=True)
+            db_url = urlunparse((
+                parsed.scheme,
+                parsed.netloc,
+                parsed.path,
+                parsed.params,
+                new_query,
+                parsed.fragment
+            ))
+            connect_args["ssl"] = True
                 
-        engine_kwargs["connect_args"] = connect_args
-        engine_kwargs["pool_pre_ping"] = True # Checks if serverless connection is still alive
-        engine_kwargs["pool_recycle"] = 300    # Recycles connection every 5 minutes
-        
-        return create_async_engine(db_url, **engine_kwargs)
+        return create_async_engine(
+            db_url,
+            connect_args=connect_args,
+            pool_pre_ping=True,
+            pool_recycle=300,
+            future=True,
+        )
     
-    # 2. Local Development Fallback (SQLite)
+    # 2. Local Development (SQLite)
     return create_async_engine(
         raw_url,
         echo=False,
-        future=True
+        future=True,
     )
 
 engine = configure_database_engine()
