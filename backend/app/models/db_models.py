@@ -15,6 +15,7 @@ class ProfileModel(Base):
     location = Column(String(100), nullable=False)
     status_indicator = Column(String(200), default="Open to exciting engineering opportunities")
     years_of_experience = Column(String(50), default="2.5+")
+    focus = Column(String(100), default="GenAI / Systems")
     summary = Column(Text, nullable=False)
     career_direction = Column(Text, nullable=False)
     email = Column(String(150), nullable=False)
@@ -99,7 +100,23 @@ class EducationModel(Base):
     period = Column(String(100), nullable=False)
     status = Column(String(50), default="Completed")
     details = Column(Text, nullable=False)
+    logo_url = Column(String(500), nullable=True)
     order_index = Column(Integer, default=0)
+
+class RecommendationModel(Base):
+    __tablename__ = "recommendations"
+
+    id = Column(String(100), primary_key=True)
+    author_name = Column(String(150), nullable=False)
+    author_title = Column(String(200), nullable=False)
+    author_linkedin = Column(String(255), nullable=True)
+    author_avatar_url = Column(String(500), nullable=True)
+    connection_degree = Column(String(50), default="1st")
+    relationship = Column(String(255), nullable=True)
+    text = Column(Text, nullable=False)
+    type = Column(String(50), default="received") # "received" or "given"
+    order_index = Column(Integer, default=0)
+    created_at = Column(DateTime, default=utcnow)
 
 class ContactMessageModel(Base):
     __tablename__ = "contact_messages"

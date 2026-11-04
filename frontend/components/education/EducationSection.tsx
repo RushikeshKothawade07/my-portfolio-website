@@ -1,14 +1,43 @@
 "use client";
 
+import { useState, useEffect } from "react";
 import { Education, Achievement } from "../../lib/types";
-import { GraduationCap, Award } from "lucide-react";
+import { GraduationCap } from "lucide-react";
 
 interface EducationSectionProps {
   education: Education[];
-  achievements: Achievement[];
+  achievements?: Achievement[];
 }
 
-export function EducationSection({ education, achievements }: EducationSectionProps) {
+function CollegeLogo({ logoUrl, institution }: { logoUrl?: string; institution: string }) {
+  const [hasError, setHasError] = useState(false);
+
+  useEffect(() => {
+    setHasError(false);
+  }, [logoUrl]);
+
+  if (logoUrl && !hasError) {
+    return (
+      <div className="w-12 h-12 rounded-xl bg-[#181A18] border border-[#2B302B] flex items-center justify-center p-1.5 overflow-hidden flex-shrink-0">
+        <img
+          key={logoUrl}
+          src={logoUrl}
+          alt={`${institution} logo`}
+          className="w-full h-full object-contain"
+          onError={() => setHasError(true)}
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div className="p-3 rounded-xl bg-[#181A18] border border-[#2B302B] text-[#B8F36B] flex-shrink-0">
+      <GraduationCap className="w-6 h-6" />
+    </div>
+  );
+}
+
+export function EducationSection({ education }: EducationSectionProps) {
   return (
     <section id="education" className="py-24 border-t border-[#232723]">
       <div className="max-w-6xl mx-auto px-6">
@@ -26,14 +55,12 @@ export function EducationSection({ education, achievements }: EducationSectionPr
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
           {education.map((edu, idx) => (
             <div
-              key={idx}
+              key={edu.id || idx}
               className="p-8 rounded-2xl bg-[#141614] border border-[#262A26] hover:border-[#B8F36B]/40 transition-all space-y-4 shadow-lg shadow-black/30"
             >
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div className="flex items-center space-x-3.5">
-                  <div className="p-3 rounded-xl bg-[#181A18] border border-[#2B302B] text-[#B8F36B]">
-                    <GraduationCap className="w-6 h-6" />
-                  </div>
+                  <CollegeLogo logoUrl={edu.logoUrl} institution={edu.institution} />
                   <div>
                     <h3 className="text-lg sm:text-xl font-extrabold text-[#FFFFFF]">
                       {edu.institution}

@@ -32,6 +32,7 @@ import {
   Sparkles,
   BookOpen,
   FileText,
+  GraduationCap,
 } from "lucide-react";
 import {
   verifyAdminKey,
@@ -48,6 +49,14 @@ import {
   adminUpdateExperience,
   adminDeleteExperience,
   adminUploadExperienceLogo,
+  adminAddEducation,
+  adminUpdateEducation,
+  adminDeleteEducation,
+  adminUploadEducationLogo,
+  adminAddRecommendation,
+  adminUpdateRecommendation,
+  adminDeleteRecommendation,
+  adminUploadRecommendationAvatar,
   adminAddCertification,
   adminUpdateCertification,
   adminDeleteCertification,
@@ -64,6 +73,8 @@ import {
   EngineeringProfileLink,
   Achievement,
   BeliefItem,
+  Education,
+  Recommendation,
 } from "../../lib/types";
 
 export default function AdminPortalPage() {
@@ -73,7 +84,15 @@ export default function AdminPortalPage() {
   const [authError, setAuthError] = useState("");
 
   const [activeTab, setActiveTab] = useState<
-    "hero_bio" | "footprint" | "projects" | "skills" | "experience" | "certifications" | "messages"
+    | "hero_bio"
+    | "footprint"
+    | "projects"
+    | "skills"
+    | "experience"
+    | "education"
+    | "recommendations"
+    | "certifications"
+    | "messages"
   >("hero_bio");
 
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -89,6 +108,7 @@ export default function AdminPortalPage() {
     currentRole: "Data Science Analyst at Deloitte",
     location: "India",
     yearsOfExperience: "2.5+",
+    focus: "GenAI / Systems",
     statusIndicator: "Online",
     summary: "",
     careerDirection: "",
@@ -232,6 +252,59 @@ export default function AdminPortalPage() {
     imageUrl: "",
   });
 
+  // 6.2 EDUCATION STATE
+  const [educationList, setEducationList] = useState<Education[]>([]);
+  const [editingEduId, setEditingEduId] = useState<string | null>(null);
+  const [uploadingEduId, setUploadingEduId] = useState<string | null>(null);
+  const [editEduForm, setEditEduForm] = useState<Education>({
+    id: "",
+    institution: "",
+    program: "",
+    degree: "",
+    period: "",
+    status: "Completed",
+    details: "",
+    logoUrl: "",
+  });
+  const [newEducation, setNewEducation] = useState<Education>({
+    institution: "",
+    program: "",
+    degree: "",
+    period: "",
+    status: "Completed",
+    details: "",
+    logoUrl: "",
+  });
+
+  // 6.3 RECOMMENDATIONS STATE
+  const [recommendationsList, setRecommendationsList] = useState<Recommendation[]>([]);
+  const [recFilterTab, setRecFilterTab] = useState<"all" | "received" | "given">("all");
+  const [editingRecId, setEditingRecId] = useState<string | null>(null);
+  const [uploadingRecId, setUploadingRecId] = useState<string | null>(null);
+  const [editRecForm, setEditRecForm] = useState<Recommendation>({
+    id: "",
+    authorName: "",
+    authorTitle: "",
+    authorLinkedin: "",
+    authorAvatarUrl: "",
+    connectionDegree: "1st",
+    relationship: "",
+    text: "",
+    type: "received",
+    orderIndex: 0,
+  });
+  const [newRecommendation, setNewRecommendation] = useState<Partial<Recommendation>>({
+    authorName: "",
+    authorTitle: "",
+    authorLinkedin: "",
+    authorAvatarUrl: "",
+    connectionDegree: "1st",
+    relationship: "",
+    text: "",
+    type: "received",
+    orderIndex: 0,
+  });
+
   // 7. INBOX STATE
   const [messages, setMessages] = useState<any[]>([]);
 
@@ -275,6 +348,7 @@ export default function AdminPortalPage() {
         currentRole: data.currentRole || "Data Science Analyst at Deloitte",
         location: data.location || "India",
         yearsOfExperience: data.yearsOfExperience || "2.5+",
+        focus: data.focus || "GenAI / Systems",
         statusIndicator: data.statusIndicator || "Online",
         summary: data.summary || "",
         careerDirection: data.careerDirection || "",
@@ -288,6 +362,8 @@ export default function AdminPortalPage() {
 
       setFootprintList(data.profileLinks || []);
       setAchievementsList(data.achievements || []);
+      setEducationList(data.education || []);
+      setRecommendationsList(data.recommendations || []);
 
       const msgs = await adminGetMessages(key);
       setMessages(msgs || []);
@@ -319,6 +395,7 @@ export default function AdminPortalPage() {
           currentRole: heroBioForm.currentRole,
           location: heroBioForm.location,
           yearsOfExperience: heroBioForm.yearsOfExperience,
+          focus: heroBioForm.focus,
           statusIndicator: heroBioForm.statusIndicator,
           summary: heroBioForm.summary,
           careerDirection: heroBioForm.careerDirection,
@@ -693,6 +770,161 @@ export default function AdminPortalPage() {
     }
   };
 
+  // --- EDUCATION HANDLERS ---
+  const handleAddEducation = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newEducation.institution.trim() || !newEducation.degree.trim()) return;
+    try {
+      await adminAddEducation(newEducation, adminKey);
+      triggerStatus(`Added academic degree: ${newEducation.degree} at ${newEducation.institution}`);
+      setNewEducation({
+        institution: "",
+        program: "",
+        degree: "",
+        period: "",
+        status: "Completed",
+        details: "",
+        logoUrl: "",
+      });
+      await loadLiveProfileData(adminKey);
+    } catch (err: any) {
+      triggerStatus(err.message || "Failed to add education record");
+    }
+  };
+
+  const handleStartEditEducation = (item: Education) => {
+    setEditingEduId(item.id || "");
+    setEditEduForm({
+      id: item.id || "",
+      institution: item.institution || "",
+      program: item.program || "",
+      degree: item.degree || "",
+      period: item.period || "",
+      status: item.status || "Completed",
+      details: item.details || "",
+      logoUrl: item.logoUrl || "",
+    });
+  };
+
+  const handleSaveEditEducation = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingEduId) return;
+    try {
+      await adminUpdateEducation(editingEduId, editEduForm, adminKey);
+      triggerStatus(`Updated education record: ${editEduForm.degree}`);
+      setEditingEduId(null);
+      await loadLiveProfileData(adminKey);
+    } catch (err: any) {
+      triggerStatus(err.message || "Failed to update education record");
+    }
+  };
+
+  const handleDeleteEducation = async (eduId?: string, institution?: string) => {
+    if (!eduId) return;
+    if (!confirm(`Are you sure you want to delete the degree record for "${institution || eduId}"?`)) return;
+    try {
+      await adminDeleteEducation(eduId, adminKey);
+      triggerStatus(`Deleted degree record`);
+      await loadLiveProfileData(adminKey);
+    } catch (err: any) {
+      triggerStatus(err.message || "Failed to delete education record");
+    }
+  };
+
+  const handleUploadEduLogo = async (eduId: string, file: File) => {
+    if (!file) return;
+    setUploadingEduId(eduId);
+    try {
+      await adminUploadEducationLogo(eduId, file, adminKey);
+      triggerStatus("College logo uploaded successfully!");
+      await loadLiveProfileData(adminKey);
+    } catch (err: any) {
+      triggerStatus(err.message || "Failed to upload college logo");
+    } finally {
+      setUploadingEduId(null);
+    }
+  };
+
+  // --- RECOMMENDATIONS HANDLERS ---
+  const handleAddRecommendation = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newRecommendation.authorName?.trim() || !newRecommendation.text?.trim()) return;
+    try {
+      await adminAddRecommendation(
+        {
+          authorName: newRecommendation.authorName.trim(),
+          authorTitle: newRecommendation.authorTitle?.trim() || "Teammate",
+          authorLinkedin: newRecommendation.authorLinkedin?.trim() || "",
+          authorAvatarUrl: newRecommendation.authorAvatarUrl?.trim() || "",
+          connectionDegree: newRecommendation.connectionDegree?.trim() || "1st",
+          relationship: newRecommendation.relationship?.trim() || "",
+          text: newRecommendation.text.trim(),
+          type: newRecommendation.type || "received",
+          orderIndex: newRecommendation.orderIndex || 0,
+        },
+        adminKey
+      );
+      triggerStatus(`Added recommendation from ${newRecommendation.authorName}`);
+      setNewRecommendation({
+        authorName: "",
+        authorTitle: "",
+        authorLinkedin: "",
+        authorAvatarUrl: "",
+        connectionDegree: "1st",
+        relationship: "",
+        text: "",
+        type: "received",
+        orderIndex: 0,
+      });
+      await loadLiveProfileData(adminKey);
+    } catch (err: any) {
+      triggerStatus(err.message || "Failed to add recommendation");
+    }
+  };
+
+  const handleStartEditRecommendation = (rec: Recommendation) => {
+    setEditingRecId(rec.id);
+    setEditRecForm({ ...rec });
+  };
+
+  const handleSaveEditRecommendation = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingRecId) return;
+    try {
+      await adminUpdateRecommendation(editingRecId, editRecForm, adminKey);
+      triggerStatus(`Updated recommendation from ${editRecForm.authorName}`);
+      setEditingRecId(null);
+      await loadLiveProfileData(adminKey);
+    } catch (err: any) {
+      triggerStatus(err.message || "Failed to update recommendation");
+    }
+  };
+
+  const handleDeleteRecommendation = async (recId: string, authorName: string) => {
+    if (!confirm(`Delete recommendation from "${authorName}"?`)) return;
+    try {
+      await adminDeleteRecommendation(recId, adminKey);
+      triggerStatus(`Deleted recommendation`);
+      await loadLiveProfileData(adminKey);
+    } catch (err: any) {
+      triggerStatus(err.message || "Failed to delete recommendation");
+    }
+  };
+
+  const handleUploadRecAvatar = async (recId: string, file: File) => {
+    if (!file) return;
+    setUploadingRecId(recId);
+    try {
+      await adminUploadRecommendationAvatar(recId, file, adminKey);
+      triggerStatus("Author photo uploaded successfully!");
+      await loadLiveProfileData(adminKey);
+    } catch (err: any) {
+      triggerStatus(err.message || "Failed to upload author photo");
+    } finally {
+      setUploadingRecId(null);
+    }
+  };
+
   // --- TAB 6: CERTIFICATIONS & AWARDS HANDLERS ---
   const handleAddAchievement = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -998,6 +1230,8 @@ export default function AdminPortalPage() {
             { id: "projects", label: "Projects & Architecture", icon: Layers },
             { id: "skills", label: "Skills & Tech Stack", icon: Cpu },
             { id: "experience", label: "Experience & Roles", icon: Briefcase },
+            { id: "education", label: "Degrees & Studies", icon: BookOpen },
+            { id: "recommendations", label: `Recommendations (${recommendationsList.length})`, icon: Sparkles },
             { id: "certifications", label: "Certifications & Awards", icon: Award },
             { id: "messages", label: `Inbox (${messages.length})`, icon: Mail },
           ].map((tab) => {
@@ -1087,7 +1321,7 @@ export default function AdminPortalPage() {
                 />
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 <div className="space-y-1">
                   <label className="text-[11px] font-mono uppercase text-[#999E97]">
                     Current Role Tagline
@@ -1104,7 +1338,7 @@ export default function AdminPortalPage() {
 
                 <div className="space-y-1">
                   <label className="text-[11px] font-mono uppercase text-[#999E97]">
-                    Location
+                    Location (Hero Stat)
                   </label>
                   <input
                     type="text"
@@ -1112,13 +1346,14 @@ export default function AdminPortalPage() {
                     onChange={(e) =>
                       setHeroBioForm({ ...heroBioForm, location: e.target.value })
                     }
+                    placeholder="e.g. India"
                     className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
                   />
                 </div>
 
                 <div className="space-y-1">
                   <label className="text-[11px] font-mono uppercase text-[#999E97]">
-                    Years of Experience
+                    Experience (Hero Stat)
                   </label>
                   <input
                     type="text"
@@ -1126,6 +1361,22 @@ export default function AdminPortalPage() {
                     onChange={(e) =>
                       setHeroBioForm({ ...heroBioForm, yearsOfExperience: e.target.value })
                     }
+                    placeholder="e.g. 2.5+"
+                    className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-[11px] font-mono uppercase text-[#999E97]">
+                    Focus (Hero Stat)
+                  </label>
+                  <input
+                    type="text"
+                    value={heroBioForm.focus}
+                    onChange={(e) =>
+                      setHeroBioForm({ ...heroBioForm, focus: e.target.value })
+                    }
+                    placeholder="e.g. GenAI / Systems"
                     className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
                   />
                 </div>
@@ -2990,6 +3241,803 @@ export default function AdminPortalPage() {
                     );
                   })}
               </div>
+            </div>
+          </div>
+        )}
+
+        {/* ============================================================== */}
+        {/* TAB: DEGREES & GRADUATE STUDIES (EDUCATION) */}
+        {/* ============================================================== */}
+        {activeTab === "education" && (
+          <div className="space-y-10">
+            {/* Header */}
+            <div className="flex items-center justify-between pb-2 border-b border-[#292D28]">
+              <div>
+                <h2 className="text-sm font-mono uppercase font-bold text-[#F2F2EC] flex items-center gap-2">
+                  <BookOpen className="w-4 h-4 text-[#B8F36B]" />
+                  <span>Degrees &amp; Graduate Studies</span>
+                </h2>
+                <p className="text-[11px] text-[#999E97]">
+                  Manage academic degrees, institutions, curriculum details, and college logos.
+                </p>
+              </div>
+            </div>
+
+            {/* Add New Degree Form */}
+            <form
+              onSubmit={handleAddEducation}
+              className="p-6 rounded-xl bg-[#181A18] border border-[#292D28] space-y-4"
+            >
+              <h3 className="text-xs font-mono uppercase text-[#B8F36B] font-bold flex items-center gap-2">
+                <Plus className="w-3.5 h-3.5" />
+                <span>Add Academic Degree / Program</span>
+              </h3>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                <div className="space-y-1">
+                  <label className="text-[11px] font-mono uppercase text-[#999E97]">
+                    Institution / University Name *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. BITS Pilani"
+                    value={newEducation.institution}
+                    onChange={(e) =>
+                      setNewEducation({ ...newEducation, institution: e.target.value })
+                    }
+                    className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-[11px] font-mono uppercase text-[#999E97]">
+                    Degree / Qualification *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. M.Tech in AI &amp; ML"
+                    value={newEducation.degree}
+                    onChange={(e) =>
+                      setNewEducation({ ...newEducation, degree: e.target.value })
+                    }
+                    className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-[11px] font-mono uppercase text-[#999E97]">
+                    Program / Faculty
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. Work Integrated Learning Programme"
+                    value={newEducation.program}
+                    onChange={(e) =>
+                      setNewEducation({ ...newEducation, program: e.target.value })
+                    }
+                    className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-[11px] font-mono uppercase text-[#999E97]">
+                    Period / Timeframe *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. Expected completion: 2027"
+                    value={newEducation.period}
+                    onChange={(e) =>
+                      setNewEducation({ ...newEducation, period: e.target.value })
+                    }
+                    className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-[11px] font-mono uppercase text-[#999E97]">
+                    Status Pill
+                  </label>
+                  <select
+                    value={newEducation.status}
+                    onChange={(e) =>
+                      setNewEducation({ ...newEducation, status: e.target.value })
+                    }
+                    className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
+                  >
+                    <option value="Pursuing">Pursuing</option>
+                    <option value="Completed">Completed</option>
+                    <option value="Graduated">Graduated</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-[11px] font-mono uppercase text-[#999E97]">
+                  Curriculum &amp; Academic Focus Details *
+                </label>
+                <textarea
+                  rows={2}
+                  required
+                  placeholder="Describe academic coursework, specialized computing labs, mathematical foundations..."
+                  value={newEducation.details}
+                  onChange={(e) =>
+                    setNewEducation({ ...newEducation, details: e.target.value })
+                  }
+                  className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
+                />
+              </div>
+
+              <div className="flex justify-end pt-2">
+                <button
+                  type="submit"
+                  className="inline-flex items-center space-x-1.5 px-4 py-2 rounded-lg bg-[#B8F36B] hover:bg-[#a3df57] text-[#101110] font-mono text-xs font-semibold transition-colors"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Add Degree to Education Section</span>
+                </button>
+              </div>
+            </form>
+
+            {/* List of Degrees */}
+            <div className="space-y-4">
+              <h3 className="text-xs font-mono uppercase text-[#F2F2EC] font-semibold">
+                Recorded Degrees ({educationList.length})
+              </h3>
+
+              {educationList.length === 0 ? (
+                <div className="p-8 rounded-xl bg-[#181A18] border border-[#292D28] text-center text-xs font-mono text-[#999E97]">
+                  No degrees listed. Add your first university or institution above.
+                </div>
+              ) : (
+                educationList.map((edu, idx) => {
+                  const isEditing = editingEduId === (edu.id || `edu-${idx}`);
+                  const currentId = edu.id || `edu-${idx}`;
+
+                  if (isEditing) {
+                    return (
+                      <form
+                        key={currentId}
+                        onSubmit={handleSaveEditEducation}
+                        className="p-6 rounded-xl bg-[#161816] border border-[#B8F36B]/50 space-y-4"
+                      >
+                        <div className="flex items-center justify-between pb-2 border-b border-[#292D28]">
+                          <span className="text-xs font-mono font-bold text-[#B8F36B]">
+                            Editing: {editEduForm.institution}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setEditingEduId(null)}
+                            className="text-[#999E97] hover:text-[#F2F2EC]"
+                          >
+                            <X className="w-4 h-4" />
+                          </button>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                          <div className="space-y-1">
+                            <label className="text-[11px] font-mono uppercase text-[#999E97]">
+                              Institution
+                            </label>
+                            <input
+                              type="text"
+                              value={editEduForm.institution}
+                              onChange={(e) =>
+                                setEditEduForm({ ...editEduForm, institution: e.target.value })
+                              }
+                              className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
+                            />
+                          </div>
+                          <div className="space-y-1">
+                            <label className="text-[11px] font-mono uppercase text-[#999E97]">
+                              Degree
+                            </label>
+                            <input
+                              type="text"
+                              value={editEduForm.degree}
+                              onChange={(e) =>
+                                setEditEduForm({ ...editEduForm, degree: e.target.value })
+                              }
+                              className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
+                            />
+                          </div>
+                          <div className="space-y-1">
+                            <label className="text-[11px] font-mono uppercase text-[#999E97]">
+                              Program
+                            </label>
+                            <input
+                              type="text"
+                              value={editEduForm.program}
+                              onChange={(e) =>
+                                setEditEduForm({ ...editEduForm, program: e.target.value })
+                              }
+                              className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
+                            />
+                          </div>
+                          <div className="space-y-1">
+                            <label className="text-[11px] font-mono uppercase text-[#999E97]">
+                              Period
+                            </label>
+                            <input
+                              type="text"
+                              value={editEduForm.period}
+                              onChange={(e) =>
+                                setEditEduForm({ ...editEduForm, period: e.target.value })
+                              }
+                              className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
+                            />
+                          </div>
+                          <div className="space-y-1">
+                            <label className="text-[11px] font-mono uppercase text-[#999E97]">
+                              Status
+                            </label>
+                            <select
+                              value={editEduForm.status}
+                              onChange={(e) =>
+                                setEditEduForm({ ...editEduForm, status: e.target.value })
+                              }
+                              className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
+                            >
+                              <option value="Pursuing">Pursuing</option>
+                              <option value="Completed">Completed</option>
+                              <option value="Graduated">Graduated</option>
+                            </select>
+                          </div>
+                        </div>
+
+                        <div className="space-y-1">
+                          <label className="text-[11px] font-mono uppercase text-[#999E97]">
+                            Details / Academic Focus
+                          </label>
+                          <textarea
+                            rows={3}
+                            value={editEduForm.details}
+                            onChange={(e) =>
+                              setEditEduForm({ ...editEduForm, details: e.target.value })
+                            }
+                            className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
+                          />
+                        </div>
+
+                        <div className="flex justify-end space-x-2 pt-2">
+                          <button
+                            type="button"
+                            onClick={() => setEditingEduId(null)}
+                            className="px-3.5 py-1.5 rounded-lg border border-[#292D28] text-xs font-mono text-[#999E97] hover:text-[#F2F2EC]"
+                          >
+                            Cancel
+                          </button>
+                          <button
+                            type="submit"
+                            className="inline-flex items-center space-x-1.5 px-4 py-1.5 rounded-lg bg-[#B8F36B] hover:bg-[#a3df57] text-[#101110] font-mono text-xs font-semibold"
+                          >
+                            <Save className="w-3.5 h-3.5" />
+                            <span>Save Changes</span>
+                          </button>
+                        </div>
+                      </form>
+                    );
+                  }
+
+                  return (
+                    <div
+                      key={currentId}
+                      className="p-5 rounded-xl bg-[#181A18] border border-[#292D28] flex flex-col md:flex-row items-start md:items-center justify-between gap-4 hover:border-[#353A35] transition-all"
+                    >
+                      <div className="flex items-start space-x-4 flex-1">
+                        {/* College Logo */}
+                        <div className="relative group shrink-0">
+                          {edu.logoUrl ? (
+                            <div className="w-14 h-14 rounded-xl bg-[#101110] border border-[#292D28] flex items-center justify-center p-2 overflow-hidden">
+                              <img
+                                src={edu.logoUrl}
+                                alt={`${edu.institution} logo`}
+                                className="w-full h-full object-contain"
+                              />
+                            </div>
+                          ) : (
+                            <div className="w-14 h-14 rounded-xl bg-[#101110] border border-[#292D28] flex flex-col items-center justify-center text-[#B8F36B] p-1 text-center">
+                              <GraduationCap className="w-6 h-6" />
+                              <span className="text-[9px] font-mono text-[#999E97] mt-0.5">No Logo</span>
+                            </div>
+                          )}
+
+                          <label
+                            className="mt-1.5 inline-flex items-center space-x-1 px-2 py-1 rounded bg-[#101110] border border-[#292D28] hover:border-[#B8F36B] text-[10px] font-mono text-[#999E97] hover:text-[#B8F36B] cursor-pointer transition-colors block text-center"
+                            title="Upload college or university emblem"
+                          >
+                            <Upload className="w-3 h-3" />
+                            <span>{uploadingEduId === currentId ? "Uploading..." : "Upload Logo"}</span>
+                            <input
+                              type="file"
+                              accept="image/*"
+                              disabled={uploadingEduId === currentId}
+                              className="hidden"
+                              onChange={(e) => {
+                                const file = e.target.files?.[0];
+                                if (file) handleUploadEduLogo(currentId, file);
+                              }}
+                            />
+                          </label>
+                        </div>
+
+                        {/* Degree Info */}
+                        <div className="space-y-1">
+                          <div className="flex items-center flex-wrap gap-2">
+                            <span className="text-sm font-bold text-[#F2F2EC]">
+                              {edu.institution}
+                            </span>
+                            <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-[#101110] text-[#B8F36B] border border-[#292D28]">
+                              {edu.status}
+                            </span>
+                          </div>
+
+                          <div className="text-xs font-semibold text-[#D1D5DB]">
+                            {edu.degree}
+                          </div>
+
+                          <div className="text-[11px] font-mono text-[#999E97]">
+                            {edu.program ? `${edu.program} • ` : ""}{edu.period}
+                          </div>
+
+                          <p className="text-xs text-[#9CA3AF] pt-1 max-w-2xl line-clamp-2">
+                            {edu.details}
+                          </p>
+                        </div>
+                      </div>
+
+                      {/* Action buttons */}
+                      <div className="flex items-center space-x-2 self-end md:self-auto shrink-0">
+                        <button
+                          onClick={() => handleStartEditEducation(edu)}
+                          className="p-2 rounded-lg text-[#999E97] hover:text-[#B8F36B] hover:bg-[#B8F36B]/10 transition-colors"
+                          title="Edit degree details"
+                        >
+                          <Pencil className="w-4 h-4" />
+                        </button>
+                        <button
+                          onClick={() => handleDeleteEducation(edu.id, edu.institution)}
+                          className="p-2 rounded-lg text-[#999E97] hover:text-red-400 hover:bg-red-500/10 transition-colors"
+                          title="Delete degree record"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* ============================================================== */}
+        {/* TAB: RECOMMENDATIONS & ENDORSEMENTS */}
+        {/* ============================================================== */}
+        {activeTab === "recommendations" && (
+          <div className="space-y-10">
+            {/* Header */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-2 border-b border-[#292D28] gap-4">
+              <div>
+                <h2 className="text-sm font-mono uppercase font-bold text-[#F2F2EC] flex items-center gap-2">
+                  <Sparkles className="w-4 h-4 text-[#B8F36B]" />
+                  <span>Recommendations &amp; Peer Endorsements</span>
+                </h2>
+                <p className="text-[11px] text-[#999E97]">
+                  Manage recommendations from LinkedIn or engineering collaborators.
+                </p>
+              </div>
+
+              {/* Filter Subtabs */}
+              <div className="inline-flex p-1 rounded-lg bg-[#181A18] border border-[#292D28]">
+                {(["all", "received", "given"] as const).map((tab) => (
+                  <button
+                    key={tab}
+                    onClick={() => setRecFilterTab(tab)}
+                    className={`px-3 py-1 rounded text-xs font-mono uppercase transition-all ${
+                      recFilterTab === tab
+                        ? "bg-[#101110] text-[#B8F36B] font-bold shadow-sm"
+                        : "text-[#999E97] hover:text-[#F2F2EC]"
+                    }`}
+                  >
+                    {tab}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Add Recommendation Form */}
+            <form
+              onSubmit={handleAddRecommendation}
+              className="p-6 rounded-xl bg-[#181A18] border border-[#292D28] space-y-4"
+            >
+              <h3 className="text-xs font-mono uppercase text-[#B8F36B] font-bold flex items-center gap-2">
+                <Plus className="w-3.5 h-3.5" />
+                <span>Add New Recommendation</span>
+              </h3>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                <div className="space-y-1">
+                  <label className="text-[11px] font-mono uppercase text-[#999E97]">
+                    Author Name *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. Eric Hayes"
+                    value={newRecommendation.authorName || ""}
+                    onChange={(e) =>
+                      setNewRecommendation({ ...newRecommendation, authorName: e.target.value })
+                    }
+                    className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-[11px] font-mono uppercase text-[#999E97]">
+                    Author Title / Role Headline *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. Empowering Small Businesses"
+                    value={newRecommendation.authorTitle || ""}
+                    onChange={(e) =>
+                      setNewRecommendation({ ...newRecommendation, authorTitle: e.target.value })
+                    }
+                    className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-[11px] font-mono uppercase text-[#999E97]">
+                    LinkedIn Profile URL
+                  </label>
+                  <input
+                    type="url"
+                    placeholder="https://www.linkedin.com/in/eric-hayes-analytics/"
+                    value={newRecommendation.authorLinkedin || ""}
+                    onChange={(e) =>
+                      setNewRecommendation({ ...newRecommendation, authorLinkedin: e.target.value })
+                    }
+                    className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-[11px] font-mono uppercase text-[#999E97]">
+                    Connection Degree
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. 1st"
+                    value={newRecommendation.connectionDegree || "1st"}
+                    onChange={(e) =>
+                      setNewRecommendation({ ...newRecommendation, connectionDegree: e.target.value })
+                    }
+                    className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-[11px] font-mono uppercase text-[#999E97]">
+                    Relationship Context &amp; Date
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. November 13, 2025, Eric worked with Rushikesh on the same team"
+                    value={newRecommendation.relationship || ""}
+                    onChange={(e) =>
+                      setNewRecommendation({ ...newRecommendation, relationship: e.target.value })
+                    }
+                    className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-[11px] font-mono uppercase text-[#999E97]">
+                    Type
+                  </label>
+                  <select
+                    value={newRecommendation.type || "received"}
+                    onChange={(e) =>
+                      setNewRecommendation({ ...newRecommendation, type: e.target.value as any })
+                    }
+                    className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
+                  >
+                    <option value="received">Received</option>
+                    <option value="given">Given</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-[11px] font-mono uppercase text-[#999E97]">
+                  Recommendation Body Text *
+                </label>
+                <textarea
+                  rows={3}
+                  required
+                  placeholder="Paste the full testimonial text here..."
+                  value={newRecommendation.text || ""}
+                  onChange={(e) =>
+                    setNewRecommendation({ ...newRecommendation, text: e.target.value })
+                  }
+                  className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
+                />
+              </div>
+
+              <div className="flex justify-end pt-2">
+                <button
+                  type="submit"
+                  className="inline-flex items-center space-x-1.5 px-4 py-2 rounded-lg bg-[#B8F36B] hover:bg-[#a3df57] text-[#101110] font-mono text-xs font-semibold transition-colors"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Add Recommendation</span>
+                </button>
+              </div>
+            </form>
+
+            {/* List of Recommendations */}
+            <div className="space-y-4">
+              <h3 className="text-xs font-mono uppercase text-[#F2F2EC] font-semibold">
+                Recorded Recommendations ({recommendationsList.length})
+              </h3>
+
+              {recommendationsList
+                .filter((r) => recFilterTab === "all" || (r.type || "received") === recFilterTab)
+                .map((rec) => {
+                  const isEditing = editingRecId === rec.id;
+
+                  if (isEditing) {
+                    return (
+                      <form
+                        key={rec.id}
+                        onSubmit={handleSaveEditRecommendation}
+                        className="p-6 rounded-xl bg-[#161816] border border-[#B8F36B]/50 space-y-4"
+                      >
+                        <div className="flex items-center justify-between pb-2 border-b border-[#292D28]">
+                          <span className="text-xs font-mono font-bold text-[#B8F36B]">
+                            Editing: {editRecForm.authorName}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setEditingRecId(null)}
+                            className="text-[#999E97] hover:text-[#F2F2EC]"
+                          >
+                            <X className="w-4 h-4" />
+                          </button>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                          <div className="space-y-1">
+                            <label className="text-[11px] font-mono uppercase text-[#999E97]">
+                              Author Name
+                            </label>
+                            <input
+                              type="text"
+                              value={editRecForm.authorName}
+                              onChange={(e) =>
+                                setEditRecForm({ ...editRecForm, authorName: e.target.value })
+                              }
+                              className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
+                            />
+                          </div>
+
+                          <div className="space-y-1">
+                            <label className="text-[11px] font-mono uppercase text-[#999E97]">
+                              Author Title / Headline
+                            </label>
+                            <input
+                              type="text"
+                              value={editRecForm.authorTitle}
+                              onChange={(e) =>
+                                setEditRecForm({ ...editRecForm, authorTitle: e.target.value })
+                              }
+                              className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
+                            />
+                          </div>
+
+                          <div className="space-y-1">
+                            <label className="text-[11px] font-mono uppercase text-[#999E97]">
+                              LinkedIn Profile URL
+                            </label>
+                            <input
+                              type="url"
+                              value={editRecForm.authorLinkedin || ""}
+                              onChange={(e) =>
+                                setEditRecForm({ ...editRecForm, authorLinkedin: e.target.value })
+                              }
+                              className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
+                            />
+                          </div>
+
+                          <div className="space-y-1">
+                            <label className="text-[11px] font-mono uppercase text-[#999E97]">
+                              Connection Degree
+                            </label>
+                            <input
+                              type="text"
+                              value={editRecForm.connectionDegree || "1st"}
+                              onChange={(e) =>
+                                setEditRecForm({ ...editRecForm, connectionDegree: e.target.value })
+                              }
+                              className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
+                            />
+                          </div>
+
+                          <div className="space-y-1">
+                            <label className="text-[11px] font-mono uppercase text-[#999E97]">
+                              Relationship Context
+                            </label>
+                            <input
+                              type="text"
+                              value={editRecForm.relationship || ""}
+                              onChange={(e) =>
+                                setEditRecForm({ ...editRecForm, relationship: e.target.value })
+                              }
+                              className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
+                            />
+                          </div>
+
+                          <div className="space-y-1">
+                            <label className="text-[11px] font-mono uppercase text-[#999E97]">
+                              Type
+                            </label>
+                            <select
+                              value={editRecForm.type}
+                              onChange={(e) =>
+                                setEditRecForm({ ...editRecForm, type: e.target.value as any })
+                              }
+                              className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
+                            >
+                              <option value="received">Received</option>
+                              <option value="given">Given</option>
+                            </select>
+                          </div>
+                        </div>
+
+                        <div className="space-y-1">
+                          <label className="text-[11px] font-mono uppercase text-[#999E97]">
+                            Recommendation Text
+                          </label>
+                          <textarea
+                            rows={4}
+                            value={editRecForm.text}
+                            onChange={(e) =>
+                              setEditRecForm({ ...editRecForm, text: e.target.value })
+                            }
+                            className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
+                          />
+                        </div>
+
+                        <div className="flex justify-end space-x-2 pt-2">
+                          <button
+                            type="button"
+                            onClick={() => setEditingRecId(null)}
+                            className="px-3.5 py-1.5 rounded-lg border border-[#292D28] text-xs font-mono text-[#999E97] hover:text-[#F2F2EC]"
+                          >
+                            Cancel
+                          </button>
+                          <button
+                            type="submit"
+                            className="inline-flex items-center space-x-1.5 px-4 py-1.5 rounded-lg bg-[#B8F36B] hover:bg-[#a3df57] text-[#101110] font-mono text-xs font-semibold"
+                          >
+                            <Save className="w-3.5 h-3.5" />
+                            <span>Save Changes</span>
+                          </button>
+                        </div>
+                      </form>
+                    );
+                  }
+
+                  return (
+                    <div
+                      key={rec.id}
+                      className="p-5 rounded-xl bg-[#181A18] border border-[#292D28] flex flex-col md:flex-row items-start md:items-center justify-between gap-4 hover:border-[#353A35] transition-all"
+                    >
+                      <div className="flex items-start space-x-4 flex-1">
+                        {/* Avatar */}
+                        <div className="relative group shrink-0">
+                          {rec.authorAvatarUrl ? (
+                            <img
+                              src={rec.authorAvatarUrl}
+                              alt={rec.authorName}
+                              className="w-13 h-13 rounded-full object-cover border border-[#292D28]"
+                            />
+                          ) : (
+                            <div className="w-12 h-12 rounded-full bg-[#101110] border border-[#292D28] flex items-center justify-center font-mono font-bold text-sm text-[#B8F36B]">
+                              {rec.authorName
+                                .split(" ")
+                                .map((n) => n[0])
+                                .slice(0, 2)
+                                .join("")}
+                            </div>
+                          )}
+
+                          <label
+                            className="mt-1.5 inline-flex items-center space-x-1 px-2 py-1 rounded bg-[#101110] border border-[#292D28] hover:border-[#B8F36B] text-[10px] font-mono text-[#999E97] hover:text-[#B8F36B] cursor-pointer transition-colors block text-center"
+                            title="Upload author photo"
+                          >
+                            <Upload className="w-3 h-3" />
+                            <span>{uploadingRecId === rec.id ? "Uploading..." : "Photo"}</span>
+                            <input
+                              type="file"
+                              accept="image/*"
+                              disabled={uploadingRecId === rec.id}
+                              className="hidden"
+                              onChange={(e) => {
+                                const file = e.target.files?.[0];
+                                if (file) handleUploadRecAvatar(rec.id, file);
+                              }}
+                            />
+                          </label>
+                        </div>
+
+                        {/* Recommendation Info */}
+                        <div className="space-y-1">
+                          <div className="flex items-center flex-wrap gap-2">
+                            <span className="text-sm font-bold text-[#F2F2EC]">
+                              {rec.authorName}
+                            </span>
+                            <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-[#101110] text-[#999E97] border border-[#292D28]">
+                              · {rec.connectionDegree || "1st"}
+                            </span>
+                            <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded-full bg-[#B8F36B]/15 text-[#B8F36B] border border-[#B8F36B]/30 font-semibold">
+                              {rec.type || "received"}
+                            </span>
+                            {rec.authorLinkedin && (
+                              <a
+                                href={rec.authorLinkedin}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-[10px] font-mono text-[#B8F36B] hover:underline inline-flex items-center gap-1"
+                              >
+                                <span>LinkedIn Profile</span>
+                                <ExternalLink className="w-2.5 h-2.5" />
+                              </a>
+                            )}
+                          </div>
+
+                          <div className="text-xs font-semibold text-[#D1D5DB]">
+                            {rec.authorTitle}
+                          </div>
+
+                          {rec.relationship && (
+                            <div className="text-[11px] font-mono text-[#999E97]">
+                              {rec.relationship}
+                            </div>
+                          )}
+
+                          <p className="text-xs text-[#F2F2EC] italic pt-1 max-w-2xl">
+                            "{rec.text}"
+                          </p>
+                        </div>
+                      </div>
+
+                      {/* Actions */}
+                      <div className="flex items-center space-x-2 self-end md:self-auto shrink-0">
+                        <button
+                          onClick={() => handleStartEditRecommendation(rec)}
+                          className="p-2 rounded-lg text-[#999E97] hover:text-[#B8F36B] hover:bg-[#B8F36B]/10 transition-colors"
+                          title="Edit recommendation"
+                        >
+                          <Pencil className="w-4 h-4" />
+                        </button>
+                        <button
+                          onClick={() => handleDeleteRecommendation(rec.id, rec.authorName)}
+                          className="p-2 rounded-lg text-[#999E97] hover:text-red-400 hover:bg-red-500/10 transition-colors"
+                          title="Delete recommendation"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
             </div>
           </div>
         )}

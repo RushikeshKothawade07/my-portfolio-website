@@ -15,6 +15,7 @@ import { ExperienceTimeline } from "../components/experience/ExperienceTimeline"
 import { ProjectsSection } from "../components/projects/ProjectsSection";
 import { SkillsSection } from "../components/skills/SkillsSection";
 import { EducationSection } from "../components/education/EducationSection";
+import { RecommendationsSection } from "../components/recommendations/RecommendationsSection";
 import { CertificationsSection } from "../components/certifications/CertificationsSection";
 import { ContactSection } from "../components/contact/ContactSection";
 import { AskRushikeshModal } from "../components/chatbot/AskRushikeshModal";
@@ -65,6 +66,7 @@ export default function HomePage() {
           currentRole={profile.currentRole}
           location={profile.location}
           yearsOfExperience={profile.yearsOfExperience}
+          focus={profile.focus}
           resumeUrl={
             profileLoaded && profile.contacts?.resumeUrl !== "/resume.pdf"
               ? profile.contacts?.resumeUrl
@@ -100,13 +102,16 @@ export default function HomePage() {
           achievements={profile.achievements}
         />
 
-        {/* 07 / AWARDS & VERIFIED CREDENTIALS */}
+        {/* 07 / ENDORSEMENTS & TESTIMONIALS */}
+        <RecommendationsSection recommendations={profile.recommendations} />
+
+        {/* 08 / AWARDS & VERIFIED CREDENTIALS */}
         <CertificationsSection
           certifications={profile.certifications}
           achievements={profile.achievements}
         />
 
-        {/* 08 / GET IN TOUCH */}
+        {/* 09 / GET IN TOUCH */}
         <ContactSection contacts={profile.contacts} />
       </main>
 

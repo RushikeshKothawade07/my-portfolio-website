@@ -63,12 +63,28 @@ export interface Certification {
 }
 
 export interface Education {
+  id?: string;
   institution: string;
   program: string;
   degree: string;
   period: string;
   status: string;
   details: string;
+  logoUrl?: string;
+}
+
+export interface Recommendation {
+  id: string;
+  authorName: string;
+  authorTitle: string;
+  authorLinkedin?: string;
+  authorAvatarUrl?: string;
+  connectionDegree?: string;
+  relationship?: string;
+  text: string;
+  type: "received" | "given";
+  orderIndex?: number;
+  createdAt?: string;
 }
 
 export interface Achievement {
@@ -110,6 +126,7 @@ export interface Profile {
   location: string;
   statusIndicator: string;
   yearsOfExperience: string;
+  focus?: string;
   summary: string;
   careerDirection: string;
   heroTitle?: string;
@@ -125,6 +142,7 @@ export interface Profile {
   education: Education[];
   achievements: Achievement[];
   certifications: Certification[];
+  recommendations?: Recommendation[];
   currentlyExploring: CurrentlyExploringItem[];
   athleticPursuits: AthleticPursuit[];
   profileLinks: EngineeringProfileLink[];

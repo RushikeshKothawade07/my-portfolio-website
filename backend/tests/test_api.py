@@ -1,20 +1,9 @@
 import pytest
-import pytest_asyncio
 from fastapi import FastAPI
 from httpx import AsyncClient, ASGITransport
 from app.main import app, mount_local_frontend_assets
 from app.core.config import settings
-from app.core.database import engine, Base, AsyncSessionLocal
 from app.services import chatbot_service
-from app.services.profile_service import seed_database_if_empty
-
-@pytest_asyncio.fixture(autouse=True, scope="function")
-async def setup_test_db():
-    async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)
-    async with AsyncSessionLocal() as session:
-        await seed_database_if_empty(session)
-    yield
 
 @pytest.mark.asyncio
 async def test_health():

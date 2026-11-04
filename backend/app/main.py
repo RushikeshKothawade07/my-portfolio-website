@@ -31,6 +31,7 @@ def sync_ensure_schema(connection):
             "hero_description": "TEXT",
             "custom_sections": "JSON",
             "cover_letter_url": "VARCHAR(255) DEFAULT '/cover-letter.pdf'",
+            "focus": "VARCHAR(100) DEFAULT 'GenAI / Systems'",
         }
         for col_name, col_type in column_defs.items():
             if col_name not in existing_cols:
@@ -40,6 +41,11 @@ def sync_ensure_schema(connection):
         cert_cols = {c["name"] for c in inspector.get_columns("certifications")}
         if "image_url" not in cert_cols:
             connection.execute(text("ALTER TABLE certifications ADD COLUMN image_url VARCHAR(500)"))
+
+    if "education" in existing_tables:
+        edu_cols = {c["name"] for c in inspector.get_columns("education")}
+        if "logo_url" not in edu_cols:
+            connection.execute(text("ALTER TABLE education ADD COLUMN logo_url VARCHAR(500)"))
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):

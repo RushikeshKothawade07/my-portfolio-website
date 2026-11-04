@@ -43,3 +43,8 @@ async def get_certifications(db: AsyncSession = Depends(get_db)) -> List[Dict[st
 async def get_education(db: AsyncSession = Depends(get_db)) -> List[Dict[str, Any]]:
     profile = await get_full_profile_data(db)
     return profile.get("education", [])
+
+@router.get("/recommendations")
+async def get_recommendations(db: AsyncSession = Depends(get_db)) -> List[Dict[str, Any]]:
+    profile = await get_full_profile_data(db)
+    return profile.get("recommendations", [])

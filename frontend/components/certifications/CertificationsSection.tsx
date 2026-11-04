@@ -65,7 +65,7 @@ export function CertificationsSection({ certifications, achievements = [] }: Cer
         <div className="flex flex-col md:flex-row md:items-end justify-between mb-14 gap-6">
           <div>
             <div className="font-mono text-sm uppercase tracking-widest text-[#B8F36B] font-bold mb-2">
-              07 / AWARDS &amp; VERIFIED CREDENTIALS
+              08 / AWARDS &amp; VERIFIED CREDENTIALS
             </div>
             <h2 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-[#FFFFFF]">
               Awards, Honors &amp; Certifications

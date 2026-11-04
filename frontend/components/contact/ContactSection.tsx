@@ -83,7 +83,7 @@ export function ContactSection({ contacts }: ContactSectionProps) {
         {/* Section Header */}
         <div className="mb-14">
           <div className="font-mono text-sm uppercase tracking-widest text-[#B8F36B] font-bold mb-2">
-            08 / GET IN TOUCH
+            09 / GET IN TOUCH
           </div>
           <h2 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-[#FFFFFF]">
             Have an interesting problem to solve?

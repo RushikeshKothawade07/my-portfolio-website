@@ -11,6 +11,7 @@ interface HeroProps {
   currentRole?: string;
   location?: string;
   yearsOfExperience?: string;
+  focus?: string;
   resumeUrl?: string;
 }
 
@@ -21,6 +22,7 @@ export function Hero({
   currentRole = "DELOITTE • INDIA",
   location = "India",
   yearsOfExperience = "2.5+ Years",
+  focus = "GenAI / Systems",
   resumeUrl,
 }: HeroProps) {
   // Split title if it contains periods or line breaks for editorial rendering
@@ -120,7 +122,7 @@ export function Hero({
                   Focus
                 </div>
                 <div className="text-lg font-extrabold text-[#FFFFFF] mt-1">
-                  GenAI / Systems
+                  {focus || "GenAI / Systems"}
                 </div>
               </div>
             </div>

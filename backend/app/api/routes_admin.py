@@ -11,11 +11,13 @@ from typing import List, Dict, Any, Optional
 from app.core.config import settings
 from app.core.database import get_db
 from app.models.db_models import (
-    ProfileModel, ProjectModel, SkillModel, ExperienceModel, CertificationModel, ContactMessageModel
+    ProfileModel, ProjectModel, SkillModel, ExperienceModel, CertificationModel, ContactMessageModel,
+    EducationModel, RecommendationModel
 )
 from app.schemas.profile_schemas import (
     AdminAuthRequest, CreateProjectRequest, UpdateProjectRequest, CreateSkillRequest, UpdateSkillRequest,
-    CreateCertificationRequest, UpdateCertificationRequest, UpdateProfileRequest, CreateExperienceRequest, UpdateExperienceRequest
+    CreateCertificationRequest, UpdateCertificationRequest, UpdateProfileRequest, CreateExperienceRequest, UpdateExperienceRequest,
+    CreateEducationRequest, UpdateEducationRequest, CreateRecommendationRequest, UpdateRecommendationRequest
 )
 from app.services.storage_service import upload_persistent_file
 
@@ -626,6 +628,8 @@ async def update_profile(
         profile.location = p.location
     if p.yearsOfExperience is not None:
         profile.years_of_experience = p.yearsOfExperience
+    if p.focus is not None:
+        profile.focus = p.focus
     if p.statusIndicator is not None:
         profile.status_indicator = p.statusIndicator
     if p.summary is not None:
@@ -664,6 +668,253 @@ async def update_profile(
         pass
         
     return {"success": True, "message": "Profile updated successfully"}
+
+# Education CRUD
+@router.get("/education")
+async def list_education(
+    db: AsyncSession = Depends(get_db),
+    authorized: bool = Depends(verify_admin_key)
+):
+    res = await db.execute(select(EducationModel).order_by(EducationModel.order_index))
+    edus = res.scalars().all()
+    return [
+        {
+            "id": e.id,
+            "institution": e.institution,
+            "program": e.program,
+            "degree": e.degree,
+            "period": e.period,
+            "status": e.status,
+            "details": e.details,
+            "logoUrl": e.logo_url,
+            "orderIndex": e.order_index
+        }
+        for e in edus
+    ]
+
+@router.post("/education")
+async def add_education(
+    edu: CreateEducationRequest,
+    db: AsyncSession = Depends(get_db),
+    authorized: bool = Depends(verify_admin_key)
+):
+    edu_id = edu.id or f"edu-{int(time.time()*1000)}"
+    new_edu = EducationModel(
+        id=edu_id,
+        institution=edu.institution,
+        program=edu.program,
+        degree=edu.degree,
+        period=edu.period,
+        status=edu.status or "Completed",
+        details=edu.details,
+        logo_url=edu.logoUrl,
+        order_index=99
+    )
+    db.add(new_edu)
+    await db.commit()
+    return {"success": True, "education_id": new_edu.id}
+
+@router.put("/education/{edu_id}")
+async def update_education(
+    edu_id: str,
+    edu: UpdateEducationRequest,
+    db: AsyncSession = Depends(get_db),
+    authorized: bool = Depends(verify_admin_key)
+):
+    res = await db.execute(select(EducationModel).where(EducationModel.id == edu_id))
+    item = res.scalars().first()
+    if not item:
+        raise HTTPException(status_code=404, detail="Education record not found")
+
+    if edu.institution is not None:
+        item.institution = edu.institution
+    if edu.program is not None:
+        item.program = edu.program
+    if edu.degree is not None:
+        item.degree = edu.degree
+    if edu.period is not None:
+        item.period = edu.period
+    if edu.status is not None:
+        item.status = edu.status
+    if edu.details is not None:
+        item.details = edu.details
+    if edu.logoUrl is not None:
+        item.logo_url = edu.logoUrl
+
+    await db.commit()
+    return {"success": True, "message": "Education updated successfully"}
+
+@router.delete("/education/{edu_id}")
+async def delete_education(
+    edu_id: str,
+    db: AsyncSession = Depends(get_db),
+    authorized: bool = Depends(verify_admin_key)
+):
+    res = await db.execute(select(EducationModel).where(EducationModel.id == edu_id))
+    item = res.scalars().first()
+    if not item:
+        raise HTTPException(status_code=404, detail="Education record not found")
+
+    await db.delete(item)
+    await db.commit()
+    return {"success": True, "message": "Education record deleted"}
+
+@router.post("/education/{edu_id}/upload-logo")
+async def upload_education_logo(
+    edu_id: str,
+    file: UploadFile = File(...),
+    db: AsyncSession = Depends(get_db),
+    authorized: bool = Depends(verify_admin_key)
+):
+    res = await db.execute(select(EducationModel).where(EducationModel.id == edu_id))
+    item = res.scalars().first()
+    if not item:
+        raise HTTPException(status_code=404, detail="Education record not found")
+
+    file_bytes = await file.read()
+    if len(file_bytes) > MAX_UPLOAD_BYTES:
+        raise HTTPException(status_code=413, detail="File too large (max 4 MB)")
+
+    ext = Path(file.filename or "college-logo.png").suffix.lower() or ".png"
+    safe_name = f"college-{re.sub(r'[^a-zA-Z0-9_-]', '', edu_id)}-{int(time.time())}{ext}"
+    content_type = file.content_type or "image/png"
+
+    public_url = await upload_persistent_file(
+        file_bytes=file_bytes,
+        relative_path=f"logos/{safe_name}",
+        content_type=content_type,
+    )
+
+    item.logo_url = public_url
+    await db.commit()
+    return {"success": True, "logo_url": public_url}
+
+# Recommendations CRUD
+@router.get("/recommendations")
+async def list_recommendations(
+    db: AsyncSession = Depends(get_db),
+    authorized: bool = Depends(verify_admin_key)
+):
+    res = await db.execute(select(RecommendationModel).order_by(RecommendationModel.order_index))
+    recs = res.scalars().all()
+    return [
+        {
+            "id": r.id,
+            "authorName": r.author_name,
+            "authorTitle": r.author_title,
+            "authorLinkedin": r.author_linkedin,
+            "authorAvatarUrl": r.author_avatar_url,
+            "connectionDegree": r.connection_degree,
+            "relationship": r.relationship,
+            "text": r.text,
+            "type": r.type,
+            "orderIndex": r.order_index,
+            "createdAt": r.created_at.isoformat() if r.created_at else None
+        }
+        for r in recs
+    ]
+
+@router.post("/recommendations")
+async def add_recommendation(
+    rec: CreateRecommendationRequest,
+    db: AsyncSession = Depends(get_db),
+    authorized: bool = Depends(verify_admin_key)
+):
+    rec_id = rec.id or f"rec-{int(time.time()*1000)}"
+    new_rec = RecommendationModel(
+        id=rec_id,
+        author_name=rec.authorName,
+        author_title=rec.authorTitle,
+        author_linkedin=rec.authorLinkedin,
+        author_avatar_url=rec.authorAvatarUrl,
+        connection_degree=rec.connectionDegree or "1st",
+        relationship=rec.relationship,
+        text=rec.text,
+        type=rec.type or "received",
+        order_index=rec.orderIndex or 0
+    )
+    db.add(new_rec)
+    await db.commit()
+    return {"success": True, "recommendation_id": new_rec.id}
+
+@router.put("/recommendations/{rec_id}")
+async def update_recommendation(
+    rec_id: str,
+    rec: UpdateRecommendationRequest,
+    db: AsyncSession = Depends(get_db),
+    authorized: bool = Depends(verify_admin_key)
+):
+    res = await db.execute(select(RecommendationModel).where(RecommendationModel.id == rec_id))
+    item = res.scalars().first()
+    if not item:
+        raise HTTPException(status_code=404, detail="Recommendation not found")
+
+    if rec.authorName is not None:
+        item.author_name = rec.authorName
+    if rec.authorTitle is not None:
+        item.author_title = rec.authorTitle
+    if rec.authorLinkedin is not None:
+        item.author_linkedin = rec.authorLinkedin
+    if rec.authorAvatarUrl is not None:
+        item.author_avatar_url = rec.authorAvatarUrl
+    if rec.connectionDegree is not None:
+        item.connection_degree = rec.connectionDegree
+    if rec.relationship is not None:
+        item.relationship = rec.relationship
+    if rec.text is not None:
+        item.text = rec.text
+    if rec.type is not None:
+        item.type = rec.type
+    if rec.orderIndex is not None:
+        item.order_index = rec.orderIndex
+
+    await db.commit()
+    return {"success": True, "message": "Recommendation updated successfully"}
+
+@router.delete("/recommendations/{rec_id}")
+async def delete_recommendation(
+    rec_id: str,
+    db: AsyncSession = Depends(get_db),
+    authorized: bool = Depends(verify_admin_key)
+):
+    res = await db.execute(select(RecommendationModel).where(RecommendationModel.id == rec_id))
+    item = res.scalars().first()
+    if not item:
+        raise HTTPException(status_code=404, detail="Recommendation not found")
+
+    await db.delete(item)
+    await db.commit()
+    return {"success": True, "message": "Recommendation deleted"}
+
+@router.post("/recommendations/{rec_id}/upload-avatar")
+async def upload_recommendation_avatar(
+    rec_id: str,
+    file: UploadFile = File(...),
+    db: AsyncSession = Depends(get_db),
+    authorized: bool = Depends(verify_admin_key)
+):
+    res = await db.execute(select(RecommendationModel).where(RecommendationModel.id == rec_id))
+    item = res.scalars().first()
+    if not item:
+        raise HTTPException(status_code=404, detail="Recommendation not found")
+
+    file_bytes = await file.read()
+    if len(file_bytes) > MAX_UPLOAD_BYTES:
+        raise HTTPException(status_code=413, detail="File too large (max 4 MB)")
+
+    ext = Path(file.filename or "author.png").suffix.lower() or ".png"
+    safe_name = f"rec-author-{re.sub(r'[^a-zA-Z0-9_-]', '', rec_id)}-{int(time.time())}{ext}"
+    content_type = file.content_type or "image/png"
+
+    public_url = await upload_persistent_file(
+        file_bytes=file_bytes,
+        relative_path=f"uploads/{safe_name}",
+        content_type=content_type,
+    )
+
+    item.author_avatar_url = public_url
+    await db.commit()
+    return {"success": True, "avatar_url": public_url}
 
 # View Contact Messages
 @router.get("/messages")

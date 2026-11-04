@@ -398,3 +398,127 @@ export async function adminGetMessages(key: string) {
   if (!res.ok) throw new Error("Failed to get messages");
   return res.json();
 }
+
+// Education Admin API
+export async function adminAddEducation(eduData: any, key: string) {
+  const res = await fetch(`${API_BASE}/api/admin/education`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "x-admin-key": key,
+    },
+    body: JSON.stringify(eduData),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail || "Failed to add education");
+  }
+  return res.json();
+}
+
+export async function adminUpdateEducation(eduId: string, eduData: any, key: string) {
+  const res = await fetch(`${API_BASE}/api/admin/education/${encodeURIComponent(eduId)}`, {
+    method: "PUT",
+    headers: {
+      "Content-Type": "application/json",
+      "x-admin-key": key,
+    },
+    body: JSON.stringify(eduData),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail || "Failed to update education");
+  }
+  return res.json();
+}
+
+export async function adminDeleteEducation(eduId: string, key: string) {
+  const res = await fetch(`${API_BASE}/api/admin/education/${encodeURIComponent(eduId)}`, {
+    method: "DELETE",
+    headers: { "x-admin-key": key },
+  });
+  if (!res.ok) throw new Error("Failed to delete education");
+  return res.json();
+}
+
+export async function adminUploadEducationLogo(eduId: string, file: File, key: string) {
+  assertUploadSize(file);
+  const formData = new FormData();
+  formData.append("file", file);
+
+  const res = await fetch(`${API_BASE}/api/admin/education/${encodeURIComponent(eduId)}/upload-logo`, {
+    method: "POST",
+    headers: {
+      "x-admin-key": key,
+    },
+    body: formData,
+  });
+
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail || "Failed to upload college logo");
+  }
+  return res.json();
+}
+
+// Recommendations Admin API
+export async function adminAddRecommendation(recData: any, key: string) {
+  const res = await fetch(`${API_BASE}/api/admin/recommendations`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "x-admin-key": key,
+    },
+    body: JSON.stringify(recData),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail || "Failed to add recommendation");
+  }
+  return res.json();
+}
+
+export async function adminUpdateRecommendation(recId: string, recData: any, key: string) {
+  const res = await fetch(`${API_BASE}/api/admin/recommendations/${encodeURIComponent(recId)}`, {
+    method: "PUT",
+    headers: {
+      "Content-Type": "application/json",
+      "x-admin-key": key,
+    },
+    body: JSON.stringify(recData),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail || "Failed to update recommendation");
+  }
+  return res.json();
+}
+
+export async function adminDeleteRecommendation(recId: string, key: string) {
+  const res = await fetch(`${API_BASE}/api/admin/recommendations/${encodeURIComponent(recId)}`, {
+    method: "DELETE",
+    headers: { "x-admin-key": key },
+  });
+  if (!res.ok) throw new Error("Failed to delete recommendation");
+  return res.json();
+}
+
+export async function adminUploadRecommendationAvatar(recId: string, file: File, key: string) {
+  assertUploadSize(file);
+  const formData = new FormData();
+  formData.append("file", file);
+
+  const res = await fetch(`${API_BASE}/api/admin/recommendations/${encodeURIComponent(recId)}/upload-avatar`, {
+    method: "POST",
+    headers: {
+      "x-admin-key": key,
+    },
+    body: formData,
+  });
+
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail || "Failed to upload avatar");
+  }
+  return res.json();
+}

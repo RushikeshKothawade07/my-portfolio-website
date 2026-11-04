@@ -5,6 +5,7 @@
   "location": "India",
   "statusIndicator": "Online",
   "yearsOfExperience": "2.5+",
+  "focus": "GenAI / Systems",
   "avatarUrl": "/avatar.jpg",
   "summary": "AI Engineer with 2.5+ years of experience building AI-powered applications, intelligent automation systems, machine learning solutions, and production-oriented GenAI workflows. Currently contributing at Deloitte to AI engineering initiatives involving multi-agent architectures, RAG systems, document intelligence, LLM orchestration, and scalable backend services. Previously worked as a Junior Machine Learning Engineer at DigitalMain Pvt. Ltd. Passionate about engineering fundamentals, system design, scalable architectures, and intelligent systems that solve real-world problems.",
   "careerDirection": "Actively strengthening engineering fundamentals, system design, and distributed architectures while preparing for high-impact opportunities at leading product-based technology companies and FAANG.",
@@ -459,20 +460,38 @@
   },
   "education": [
     {
+      "id": "edu-0",
       "institution": "BITS Pilani",
       "program": "Work Integrated Learning Programme (WILP)",
       "degree": "M.Tech in Artificial Intelligence and Machine Learning",
       "period": "Expected completion: 2027",
       "status": "Pursuing",
-      "details": "Rigorous academic curriculum covering advanced deep learning, mathematical foundations of machine learning, reinforcement learning, and distributed AI computing."
+      "details": "Rigorous academic curriculum covering advanced deep learning, mathematical foundations of machine learning, reinforcement learning, and distributed AI computing.",
+      "logoUrl": null
     },
     {
+      "id": "edu-1",
       "institution": "Vishwakarma Institute of Information Technology (VIIT), Pune",
       "program": "Savitribai Phule Pune University",
       "degree": "B.Tech in Mechanical Engineering",
       "period": "Graduated",
       "status": "Completed",
-      "details": "Strong grounding in computational methods, numerical modeling, mathematical optimization, and engineering problem-solving fundamentals."
+      "details": "Strong grounding in computational methods, numerical modeling, mathematical optimization, and engineering problem-solving fundamentals.",
+      "logoUrl": null
+    }
+  ],
+  "recommendations": [
+    {
+      "id": "rec-eric-hayes",
+      "authorName": "Eric Hayes",
+      "authorTitle": "Empowering Small Businesses",
+      "authorLinkedin": "https://www.linkedin.com/in/eric-hayes-analytics/",
+      "authorAvatarUrl": null,
+      "connectionDegree": "1st",
+      "relationship": "November 13, 2025, Eric worked with Rushikesh on the same team",
+      "text": "Rushikesh was very knowledgeable, capable, and flexible. Worked quite well with timezone differences and carried out his work efficiently and effectively, keeping open communications throughout.",
+      "type": "received",
+      "orderIndex": 0
     }
   ],
   "achievements": [

@@ -60,12 +60,27 @@ class CertificationSchema(BaseModel):
     badge: Optional[str] = None
 
 class EducationSchema(BaseModel):
+    id: Optional[str] = None
     institution: str
     program: str
     degree: str
     period: str
     status: str
     details: str
+    logoUrl: Optional[str] = None
+
+class RecommendationSchema(BaseModel):
+    id: str
+    authorName: str
+    authorTitle: str
+    authorLinkedin: Optional[str] = None
+    authorAvatarUrl: Optional[str] = None
+    connectionDegree: Optional[str] = "1st"
+    relationship: Optional[str] = None
+    text: str
+    type: str = "received"
+    orderIndex: Optional[int] = 0
+    createdAt: Optional[datetime] = None
 
 class AchievementSchema(BaseModel):
     title: str
@@ -83,6 +98,7 @@ class ProfileSchema(BaseModel):
     location: str
     statusIndicator: str
     yearsOfExperience: str
+    focus: Optional[str] = "GenAI / Systems"
     summary: str
     careerDirection: str
     contacts: ContactInfo
@@ -93,6 +109,7 @@ class ProfileSchema(BaseModel):
     education: List[EducationSchema]
     achievements: List[AchievementSchema]
     certifications: List[CertificationSchema]
+    recommendations: Optional[List[RecommendationSchema]] = Field(default_factory=list)
     currentlyExploring: List[CurrentlyExploringItem]
 
 # Request / Response for Chat
@@ -127,6 +144,7 @@ class UpdateProfileRequest(BaseModel):
     currentRole: Optional[str] = None
     location: Optional[str] = None
     yearsOfExperience: Optional[str] = None
+    focus: Optional[str] = None
     statusIndicator: Optional[str] = None
     summary: Optional[str] = None
     careerDirection: Optional[str] = None
@@ -141,6 +159,48 @@ class UpdateProfileRequest(BaseModel):
     heroTitle: Optional[str] = None
     heroDescription: Optional[str] = None
     customSections: Optional[Dict[str, Any]] = None
+
+class CreateEducationRequest(BaseModel):
+    id: Optional[str] = None
+    institution: str
+    program: str
+    degree: str
+    period: str
+    status: str = "Completed"
+    details: str
+    logoUrl: Optional[str] = None
+
+class UpdateEducationRequest(BaseModel):
+    institution: Optional[str] = None
+    program: Optional[str] = None
+    degree: Optional[str] = None
+    period: Optional[str] = None
+    status: Optional[str] = None
+    details: Optional[str] = None
+    logoUrl: Optional[str] = None
+
+class CreateRecommendationRequest(BaseModel):
+    id: Optional[str] = None
+    authorName: str
+    authorTitle: str
+    authorLinkedin: Optional[str] = None
+    authorAvatarUrl: Optional[str] = None
+    connectionDegree: Optional[str] = "1st"
+    relationship: Optional[str] = None
+    text: str
+    type: str = "received"
+    orderIndex: Optional[int] = 0
+
+class UpdateRecommendationRequest(BaseModel):
+    authorName: Optional[str] = None
+    authorTitle: Optional[str] = None
+    authorLinkedin: Optional[str] = None
+    authorAvatarUrl: Optional[str] = None
+    connectionDegree: Optional[str] = None
+    relationship: Optional[str] = None
+    text: Optional[str] = None
+    type: Optional[str] = None
+    orderIndex: Optional[int] = None
 
 class CreateSkillRequest(BaseModel):
     category: str

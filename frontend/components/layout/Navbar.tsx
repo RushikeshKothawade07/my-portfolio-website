@@ -31,6 +31,7 @@ export function Navbar({
     { label: "Projects", href: "/#projects" },
     { label: "Stack", href: "/#skills" },
     { label: "Certifications", href: "/#certifications" },
+    { label: "Endorsements", href: "/#recommendations" },
     { label: "Contact", href: "/#contact" },
   ];
 
