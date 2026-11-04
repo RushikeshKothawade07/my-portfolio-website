@@ -25,7 +25,7 @@ class Settings(BaseSettings):
     ]
     
     # AI Chatbot configuration
-    AI_PROVIDER: str = os.getenv("AI_PROVIDER", "auto") # "gemini", "openai", "auto", or "grounded"
+    AI_PROVIDER: str = os.getenv("AI_PROVIDER", "auto")
     GEMINI_API_KEY: str = os.getenv("GEMINI_API_KEY", "")
     OPENAI_API_KEY: str = os.getenv("OPENAI_API_KEY", "")
     

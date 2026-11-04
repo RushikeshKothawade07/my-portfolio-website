@@ -68,7 +68,7 @@ Deploy the frontend and backend as separate Vercel projects from the same reposi
 3. Create a Neon PostgreSQL database and set `DATABASE_URL` in the Vercel project environment variables to its connection string.
 4. Set `ADMIN_SECRET_KEY` to a unique secret and `CORS_ORIGINS` to a JSON array containing the frontend's production URL.
 5. Create a **public** Vercel Blob store and connect it to the backend project. The Python SDK uses Vercel's project credentials to persist admin uploads.
-6. Add optional AI and SMTP variables if needed, then deploy and verify `/api/health`.
+6. Set `GEMINI_API_KEY` in the backend project's Production environment, then deploy and verify `/api/health`. In-scope chatbot answers require this key; it must not be added to the frontend project. Configure SMTP variables separately if email notifications are needed.
 
 ### 2.2 Frontend on Vercel
 1. Create another Vercel project from the same repository with Root Directory `frontend`.

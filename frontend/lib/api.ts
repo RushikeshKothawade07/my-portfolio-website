@@ -1,7 +1,8 @@
 import { Profile, Project, ContactFormData } from "./types";
 import { initialProfile } from "../data/initialProfile";
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+const rawApiBase = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8001";
+const API_BASE = rawApiBase.replace(/\/+$/, "");
 const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
 
 function assertUploadSize(file: File) {
@@ -13,7 +14,7 @@ function assertUploadSize(file: File) {
 export async function getProfile(): Promise<Profile> {
   try {
     const res = await fetch(`${API_BASE}/api/profile`, {
-      next: { revalidate: 30 },
+      cache: "no-store",
     });
     if (!res.ok) throw new Error("API error");
     const data = await res.json();
@@ -27,7 +28,7 @@ export async function getProfile(): Promise<Profile> {
 export async function getProjectBySlug(slug: string): Promise<Project | null> {
   try {
     const res = await fetch(`${API_BASE}/api/projects/${slug}`, {
-      next: { revalidate: 30 },
+      cache: "no-store",
     });
     if (res.ok) {
       return await res.json();
@@ -45,26 +46,20 @@ export async function sendChatMessage(
   message: string,
   history: { role: string; content: string }[] = []
 ): Promise<{ reply: string; provider: string; sources?: string[] }> {
-  try {
-    const res = await fetch(`${API_BASE}/api/chat`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ message, history }),
-    });
-    if (!res.ok) {
-      const errData = await res.json().catch(() => ({}));
-      throw new Error(errData.detail || "Error connecting to assistant");
-    }
-    return await res.json();
-  } catch (err: any) {
-    // If backend is momentarily unreachable, use grounded fallback answer
-    return {
-      reply:
-        "Rushikesh Kothawade is an AI Engineer at Deloitte with 2.5+ years of experience in Generative AI, LangGraph multi-agent workflows, and RAG architectures. He holds certifications from Google Cloud and AWS and is pursuing an M.Tech at BITS Pilani.",
-      provider: "local-client-fallback",
-      sources: ["Profile Cache"],
-    };
+  const res = await fetch(`${API_BASE}/api/chat`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ message, history }),
+  });
+  if (!res.ok) {
+    const errData = await res.json().catch(() => null);
+    const detail =
+      errData && typeof errData.detail === "string"
+        ? errData.detail
+        : `Chat request failed (${res.status}).`;
+    throw new Error(detail);
   }
+  return await res.json();
 }
 
 export async function sendContactForm(

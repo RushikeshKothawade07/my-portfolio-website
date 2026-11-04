@@ -292,13 +292,17 @@ export default function AdminPortalPage() {
       const msgs = await adminGetMessages(key);
       setMessages(msgs || []);
     } catch (e) {
-      console.error(e);
     } finally {
       setLoadingData(false);
     }
   };
 
   const triggerStatus = (msg: string) => {
+    try {
+      if (typeof window !== "undefined") {
+        localStorage.removeItem("rk_portfolio_profile");
+      }
+    } catch {}
     setActionStatus(msg);
     setTimeout(() => setActionStatus(""), 4500);
   };

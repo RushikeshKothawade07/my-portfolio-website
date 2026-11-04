@@ -19,16 +19,33 @@ import { CertificationsSection } from "../components/certifications/Certificatio
 import { ContactSection } from "../components/contact/ContactSection";
 import { AskRushikeshModal } from "../components/chatbot/AskRushikeshModal";
 
+export const dynamic = "force-dynamic";
+
 export default function HomePage() {
-  const [profile, setProfile] = useState<Profile>(initialProfile);
+  const [profile, setProfile] = useState<Profile>(() => {
+    if (typeof window !== "undefined") {
+      try {
+        const cached = localStorage.getItem("rk_portfolio_profile");
+        if (cached) return JSON.parse(cached);
+      } catch {}
+    }
+    return initialProfile;
+  });
   const [profileLoaded, setProfileLoaded] = useState(false);
   const [isChatOpen, setIsChatOpen] = useState(false);
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
 
   useEffect(() => {
-    getProfile().then((data) => {
-      if (data) setProfile(data);
-    }).finally(() => setProfileLoaded(true));
+    getProfile()
+      .then((data) => {
+        if (data) {
+          setProfile(data);
+          try {
+            localStorage.setItem("rk_portfolio_profile", JSON.stringify(data));
+          } catch {}
+        }
+      })
+      .finally(() => setProfileLoaded(true));
   }, []);
 
   return (

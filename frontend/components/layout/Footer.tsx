@@ -4,20 +4,22 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Github, Linkedin, Mail, FileText, ArrowUp } from "lucide-react";
 import { ContactInfo } from "../../lib/types";
+import { initialProfile } from "../../data/initialProfile";
 
 interface FooterProps {
-  contacts: ContactInfo;
+  contacts?: ContactInfo;
 }
 
 export function Footer({ contacts }: FooterProps) {
+  const safeContacts = contacts || initialProfile.contacts;
   const [istTime, setIstTime] = useState("");
   const resumeUrl =
-    contacts.resumeUrl && contacts.resumeUrl !== "/resume.pdf"
-      ? contacts.resumeUrl
+    safeContacts?.resumeUrl && safeContacts.resumeUrl !== "/resume.pdf"
+      ? safeContacts.resumeUrl
       : undefined;
   const coverLetterUrl =
-    contacts.coverLetterUrl && contacts.coverLetterUrl !== "/cover-letter.pdf"
-      ? contacts.coverLetterUrl
+    safeContacts?.coverLetterUrl && safeContacts.coverLetterUrl !== "/cover-letter.pdf"
+      ? safeContacts.coverLetterUrl
       : undefined;
 
   useEffect(() => {
@@ -83,37 +85,43 @@ export function Footer({ contacts }: FooterProps) {
               Connect
             </div>
             <ul className="space-y-2.5 text-base">
-              <li>
-                <a
-                  href={contacts.github}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center space-x-2 text-[#D1D5DB] hover:text-[#B8F36B] transition-colors"
-                >
-                  <Github className="w-4 h-4 text-[#B8F36B]" />
-                  <span>GitHub</span>
-                </a>
-              </li>
-              <li>
-                <a
-                  href={contacts.linkedin}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center space-x-2 text-[#D1D5DB] hover:text-[#B8F36B] transition-colors"
-                >
-                  <Linkedin className="w-4 h-4 text-[#B8F36B]" />
-                  <span>LinkedIn</span>
-                </a>
-              </li>
-              <li>
-                <a
-                  href={`mailto:${contacts.email}`}
-                  className="flex items-center space-x-2 text-[#D1D5DB] hover:text-[#B8F36B] transition-colors"
-                >
-                  <Mail className="w-4 h-4 text-[#B8F36B]" />
-                  <span>Email</span>
-                </a>
-              </li>
+              {safeContacts?.github && (
+                <li>
+                  <a
+                    href={safeContacts.github}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center space-x-2 text-[#D1D5DB] hover:text-[#B8F36B] transition-colors"
+                  >
+                    <Github className="w-4 h-4 text-[#B8F36B]" />
+                    <span>GitHub</span>
+                  </a>
+                </li>
+              )}
+              {safeContacts?.linkedin && (
+                <li>
+                  <a
+                    href={safeContacts.linkedin}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center space-x-2 text-[#D1D5DB] hover:text-[#B8F36B] transition-colors"
+                  >
+                    <Linkedin className="w-4 h-4 text-[#B8F36B]" />
+                    <span>LinkedIn</span>
+                  </a>
+                </li>
+              )}
+              {safeContacts?.email && (
+                <li>
+                  <a
+                    href={`mailto:${safeContacts.email}`}
+                    className="flex items-center space-x-2 text-[#D1D5DB] hover:text-[#B8F36B] transition-colors"
+                  >
+                    <Mail className="w-4 h-4 text-[#B8F36B]" />
+                    <span>Email</span>
+                  </a>
+                </li>
+              )}
               {resumeUrl && (
                 <li>
                   <a
@@ -123,20 +131,7 @@ export function Footer({ contacts }: FooterProps) {
                     className="flex items-center space-x-2 text-[#D1D5DB] hover:text-[#B8F36B] transition-colors"
                   >
                     <FileText className="w-4 h-4 text-[#B8F36B]" />
-                    <span>Curriculum Vitae</span>
-                  </a>
-                </li>
-              )}
-              {coverLetterUrl && (
-                <li>
-                  <a
-                    href={coverLetterUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center space-x-2 text-[#D1D5DB] hover:text-[#B8F36B] transition-colors"
-                  >
-                    <FileText className="w-4 h-4 text-[#B8F36B]" />
-                    <span>Cover Letter</span>
+                    <span>Resume</span>
                   </a>
                 </li>
               )}
@@ -144,25 +139,30 @@ export function Footer({ contacts }: FooterProps) {
           </div>
         </div>
 
-        {/* Bottom bar */}
-        <div className="pt-8 border-t border-[#222622] flex flex-col sm:flex-row items-center justify-between gap-4 text-xs font-mono text-[#9CA3AF]">
-          <div className="flex items-center space-x-4">
+        {/* Bottom Bar */}
+        <div className="pt-8 border-t border-[#222622] flex flex-col sm:flex-row items-center justify-between text-xs font-mono text-[#9CA3AF] gap-4">
+          <div className="flex items-center space-x-2">
             <span>© {new Date().getFullYear()} Rushikesh Kothawade.</span>
-            <span>•</span>
+            <span className="text-[#333833]">|</span>
+            <span className="text-[#D1D5DB]">Designed with engineering rigor.</span>
+          </div>
+
+          <div className="flex items-center space-x-6">
             <Link
               href="/admin"
-              className="text-[#6B7280] hover:text-[#B8F36B] transition-colors"
+              className="hover:text-[#B8F36B] transition-colors underline decoration-dotted"
             >
-              Admin Portal
+              Management Portal
             </Link>
+            <button
+              onClick={scrollToTop}
+              className="flex items-center space-x-1.5 hover:text-[#FFFFFF] transition-colors"
+              title="Return to top"
+            >
+              <span>Back to Top</span>
+              <ArrowUp className="w-3.5 h-3.5 text-[#B8F36B]" />
+            </button>
           </div>
-          <button
-            onClick={scrollToTop}
-            className="flex items-center space-x-2 px-3 py-1.5 rounded-lg bg-[#141614] hover:bg-[#1E221E] text-[#D1D5DB] hover:text-[#B8F36B] transition-colors border border-[#262A26]"
-          >
-            <span>Back to top</span>
-            <ArrowUp className="w-3.5 h-3.5" />
-          </button>
         </div>
       </div>
     </footer>

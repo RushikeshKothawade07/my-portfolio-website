@@ -21,8 +21,9 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from app.services.chatbot_service import (
     reload_rag_knowledge_base,
-    generate_chat_response,
     is_query_in_scope,
+    get_rag_profile_data,
+    retrieve_grounded_context,
 )
 
 async def main():
@@ -46,14 +47,13 @@ async def main():
     print(f"[OK] Successfully intercepted: '{test_off_topic}'")
     print(f"  Guardrail Response: \"{refusal[:70]}...\"")
 
-    # 3. Test In-Scope Grounded Retrieval
+    # 3. Test In-Scope Context Retrieval
     print("\n[3/3] Testing In-Scope RAG Retrieval...")
     test_in_scope = "What is Rushikesh's experience at Deloitte?"
-    res = await generate_chat_response(test_in_scope, history=[], client_ip="127.0.0.1")
+    context, sources = retrieve_grounded_context(test_in_scope, get_rag_profile_data())
     print(f"[OK] Query: '{test_in_scope}'")
-    print(f"  Provider: {res['provider']}")
-    print(f"  Sources: {res['sources']}")
-    print(f"  Response Preview: \"{res['reply'][:100]}...\"")
+    print(f"  Sources: {sources}")
+    print(f"  Context Preview: \"{context[:100]}...\"")
 
     print("\n==================================================")
     print("   [OK] RAG KNOWLEDGE BASE IS SYNCHRONIZED & READY    ")

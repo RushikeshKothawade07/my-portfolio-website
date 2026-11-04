@@ -5,6 +5,7 @@ from httpx import AsyncClient, ASGITransport
 from app.main import app, mount_local_frontend_assets
 from app.core.config import settings
 from app.core.database import engine, Base, AsyncSessionLocal
+from app.services import chatbot_service
 from app.services.profile_service import seed_database_if_empty
 
 @pytest_asyncio.fixture(autouse=True, scope="function")
@@ -51,14 +52,44 @@ async def test_get_projects_and_slug():
     assert res_single.json()["slug"] == slug
 
 @pytest.mark.asyncio
-async def test_chat_grounded():
+async def test_chat_uses_gemini(monkeypatch):
+    async def fake_gemini(query, history, context, api_key):
+        assert query == "Tell me about your experience at Deloitte"
+        assert "Deloitte" in context
+        assert api_key == "test-gemini-key"
+        return "Gemini response grounded in the verified Deloitte profile.", "gemini-2.5-flash"
+
+    monkeypatch.setattr(settings, "GEMINI_API_KEY", "test-gemini-key")
+    monkeypatch.setattr(chatbot_service, "answer_with_gemini", fake_gemini)
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
         response = await ac.post("/api/chat", json={"message": "Tell me about your experience at Deloitte"})
     assert response.status_code == 200
     data = response.json()
-    assert "reply" in data
-    assert len(data["reply"]) > 20
-    assert "Deloitte" in data["reply"] or "Data Science" in data["reply"]
+    assert data["reply"] == "Gemini response grounded in the verified Deloitte profile."
+    assert "gemini-2.5-flash" in data["provider"]
+
+@pytest.mark.asyncio
+async def test_chat_fallback_to_grounded_engine(monkeypatch):
+    monkeypatch.setattr(settings, "GEMINI_API_KEY", "")
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
+        response = await ac.post("/api/chat", json={"message": "Tell me about your experience at Deloitte"})
+    assert response.status_code == 200
+    data = response.json()
+    assert "Deloitte" in data["reply"]
+    assert data["provider"] == "grounded-rag-engine"
+
+@pytest.mark.asyncio
+async def test_chat_scope_refusal_does_not_call_gemini(monkeypatch):
+    async def unexpected_gemini_call(*args, **kwargs):
+        pytest.fail("Gemini must not be called for an out-of-scope question")
+
+    monkeypatch.setattr(settings, "GEMINI_API_KEY", "test-gemini-key")
+    monkeypatch.setattr(chatbot_service, "answer_with_gemini", unexpected_gemini_call)
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
+        response = await ac.post("/api/chat", json={"message": "Can you give me a recipe for chocolate chip cookies?"})
+    assert response.status_code == 200
+    data = response.json()
+    assert data["provider"] == "scope-guardrail"
 
 @pytest.mark.asyncio
 async def test_contact_submission():

@@ -13,13 +13,11 @@ def send_email_sync(target_email: str, sender_name: str, sender_email: str, subj
     smtp_user = os.getenv("SMTP_USER", "")
     smtp_pass = os.getenv("SMTP_PASSWORD", "")
 
-    # If no SMTP_USER credentials configured yet in .env, log email alert
     if not smtp_user or not smtp_pass:
-        print(f"[CONTACT NOTIFICATION] New inquiry from {sender_name} ({sender_email}): '{subject}' -> Queued for {target_email} (Configure SMTP_USER & SMTP_PASSWORD in .env for direct Gmail delivery)")
         return
 
     msg = MIMEMultipart("alternative")
-    msg["Subject"] = f"🔔 Portfolio Inquiry: {subject} (from {sender_name})"
+    msg["Subject"] = f"Portfolio Inquiry: {subject} (from {sender_name})"
     msg["From"] = f"Rushikesh Portfolio <{smtp_user}>"
     msg["To"] = target_email
     msg["Reply-To"] = sender_email
@@ -36,7 +34,7 @@ def send_email_sync(target_email: str, sender_name: str, sender_email: str, subj
           <p style="font-size: 13px; color: #9ca3af; text-transform: uppercase; font-weight: bold; margin-bottom: 8px;">Message Content:</p>
           <div style="background: #141614; border: 1px solid #2b302b; border-radius: 8px; padding: 16px; white-space: pre-wrap; line-height: 1.6; color: #e5e7eb;">{message_body}</div>
           <hr style="border: 0; border-top: 1px solid #2b302b; margin: 24px 0;" />
-          <p style="font-size: 11px; color: #9ca3af; margin: 0;">Dispatched automatically to {target_email} from your personal portfolio at rushikesh.dev</p>
+          <p style="font-size: 11px; color: #9ca3af; margin: 0;">Dispatched automatically to {target_email} from your personal portfolio</p>
         </div>
       </body>
     </html>
@@ -48,9 +46,8 @@ def send_email_sync(target_email: str, sender_name: str, sender_email: str, subj
             server.starttls()
             server.login(smtp_user, smtp_pass)
             server.send_message(msg)
-            print(f"[EMAIL DISPATCHED] Successfully sent email notification to {target_email}")
-    except Exception as e:
-        print(f"[EMAIL ERROR] Failed to send email via SMTP: {e}")
+    except Exception:
+        pass
 
 async def handle_contact_submission(
     form_data: ContactFormRequest,
@@ -59,7 +56,7 @@ async def handle_contact_submission(
 ) -> bool:
     # 1. Anti-spam honeypot check: If the hidden honeypot field is filled, silently discard
     if form_data.honeypot and len(form_data.honeypot.strip()) > 0:
-        return True # Return true so bots don't learn they got caught, but do not save
+        return True
 
     # 2. Persist in database
     message = ContactMessageModel(
@@ -73,7 +70,7 @@ async def handle_contact_submission(
     await db.commit()
     await db.refresh(message)
 
-    # 3. Synchronously dispatch real email notification within request lifecycle (Serverless safe)
+    # 3. Synchronously dispatch email notification within request lifecycle (Serverless safe)
     target_email = os.getenv("NOTIFICATION_EMAIL", "rushikeshkothawade21@gmail.com")
     try:
         await asyncio.wait_for(
@@ -87,7 +84,7 @@ async def handle_contact_submission(
             ),
             timeout=4.0
         )
-    except Exception as e:
-        print(f"[CONTACT EMAIL LOG] Email dispatch note: {e}")
+    except Exception:
+        pass
 
     return True

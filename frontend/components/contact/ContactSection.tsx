@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { ContactInfo } from "../../lib/types";
+import { initialProfile } from "../../data/initialProfile";
 import { sendContactForm } from "../../lib/api";
 import {
   Mail,
@@ -16,13 +17,14 @@ import {
 } from "lucide-react";
 
 interface ContactSectionProps {
-  contacts: ContactInfo;
+  contacts?: ContactInfo;
 }
 
 export function ContactSection({ contacts }: ContactSectionProps) {
+  const safeContacts = contacts || initialProfile.contacts;
   const resumeUrl =
-    contacts.resumeUrl && contacts.resumeUrl !== "/resume.pdf"
-      ? contacts.resumeUrl
+    safeContacts?.resumeUrl && safeContacts.resumeUrl !== "/resume.pdf"
+      ? safeContacts.resumeUrl
       : undefined;
   const [copied, setCopied] = useState(false);
   const [formData, setFormData] = useState({
@@ -39,9 +41,11 @@ export function ContactSection({ contacts }: ContactSectionProps) {
   }>({ type: "idle", message: "" });
 
   const handleCopyEmail = () => {
-    navigator.clipboard.writeText(contacts.email);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    if (safeContacts?.email) {
+      navigator.clipboard.writeText(safeContacts.email);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -51,7 +55,7 @@ export function ContactSection({ contacts }: ContactSectionProps) {
 
     try {
       const res = await sendContactForm(formData);
-      if (res.success) {
+      if (res && res.success) {
         setStatus({
           type: "success",
           message: res.message || "Thank you! Your message was sent successfully.",
@@ -60,13 +64,13 @@ export function ContactSection({ contacts }: ContactSectionProps) {
       } else {
         setStatus({
           type: "error",
-          message: res.message || "Unable to send message. Please try again.",
+          message: res?.message || "Unable to send message. Please try again.",
         });
       }
     } catch (err: any) {
       setStatus({
         type: "error",
-        message: "An error occurred. Please contact directly via email.",
+        message: "An error occurred while transmitting your inquiry. Please reach out via email.",
       });
     } finally {
       setLoading(false);
@@ -100,9 +104,10 @@ export function ContactSection({ contacts }: ContactSectionProps) {
 
               <div className="flex items-center justify-between gap-3 p-4 rounded-xl bg-[#0C0D0C] border border-[#262A26]">
                 <span className="font-mono text-base sm:text-lg text-[#FFFFFF] font-bold truncate">
-                  {contacts.email}
+                  {safeContacts?.email || "rushikeshkothawade21@gmail.com"}
                 </span>
                 <button
+                  type="button"
                   onClick={handleCopyEmail}
                   className="p-2 rounded-lg hover:bg-[#181A18] text-[#9CA3AF] hover:text-[#B8F36B] transition-colors shrink-0"
                   title="Copy email address"
@@ -127,25 +132,29 @@ export function ContactSection({ contacts }: ContactSectionProps) {
                 Quick Links
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <a
-                  href={contacts.linkedin}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="p-4 rounded-xl bg-[#141614] border border-[#232723] hover:border-[#B8F36B]/50 text-sm font-mono text-[#FFFFFF] flex items-center justify-center space-x-2 transition-all hover:text-[#B8F36B]"
-                >
-                  <Linkedin className="w-4 h-4 text-[#B8F36B]" />
-                  <span>LinkedIn</span>
-                </a>
+                {safeContacts?.linkedin && (
+                  <a
+                    href={safeContacts.linkedin}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="p-4 rounded-xl bg-[#141614] border border-[#232723] hover:border-[#B8F36B]/50 text-sm font-mono text-[#FFFFFF] flex items-center justify-center space-x-2 transition-all hover:text-[#B8F36B]"
+                  >
+                    <Linkedin className="w-4 h-4 text-[#B8F36B]" />
+                    <span>LinkedIn</span>
+                  </a>
+                )}
 
-                <a
-                  href={contacts.github}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="p-4 rounded-xl bg-[#141614] border border-[#232723] hover:border-[#B8F36B]/50 text-sm font-mono text-[#FFFFFF] flex items-center justify-center space-x-2 transition-all hover:text-[#B8F36B]"
-                >
-                  <Github className="w-4 h-4 text-[#B8F36B]" />
-                  <span>GitHub</span>
-                </a>
+                {safeContacts?.github && (
+                  <a
+                    href={safeContacts.github}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="p-4 rounded-xl bg-[#141614] border border-[#232723] hover:border-[#B8F36B]/50 text-sm font-mono text-[#FFFFFF] flex items-center justify-center space-x-2 transition-all hover:text-[#B8F36B]"
+                  >
+                    <Github className="w-4 h-4 text-[#B8F36B]" />
+                    <span>GitHub</span>
+                  </a>
+                )}
 
                 {resumeUrl && (
                   <a
@@ -258,7 +267,7 @@ export function ContactSection({ contacts }: ContactSectionProps) {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full py-3.5 px-6 rounded-xl bg-[#B8F36B] text-[#0C0D0C] font-bold text-base flex items-center justify-center space-x-2 hover:bg-[#CCFF80] active:scale-98 transition-all disabled:opacity-50 shadow-lg shadow-[#B8F36B]/10"
+                className="w-full py-3.5 px-6 rounded-xl bg-[#B8F36B] text-[#0C0D0C] font-bold text-base flex items-center justify-center space-x-2 hover:bg-[#CCFF80] active:scale-98 transition-all disabled:opacity-50 shadow-lg shadow-[#B8F36B]/10 cursor-pointer"
               >
                 {loading ? (
                   <>

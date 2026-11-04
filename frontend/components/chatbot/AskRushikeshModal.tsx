@@ -91,9 +91,9 @@ export function AskRushikeshModal({
       id: "welcome",
       role: "assistant",
       content:
-        "Hello! I am Rushikesh Kothawade's verified AI assistant.\n\nAsk me about his production multi-agent systems (LangGraph), hybrid RAG pipelines, work at Deloitte, or cloud certifications.",
+        "Hello! I am Rushikesh Kothawade's AI copilot.\n\nAsk me about his production multi-agent architectures (LangGraph), hybrid RAG pipelines, work at Deloitte, or cloud certifications.",
       timestamp: "Just now",
-      provider: "grounded-rag",
+      provider: "gemini-2.5-flash (Live LLM)",
     },
   ]);
   const [input, setInput] = useState("");
@@ -142,12 +142,13 @@ export function AskRushikeshModal({
       };
 
       setMessages((prev) => [...prev, assistantMsg]);
-    } catch (err: any) {
+    } catch (err: unknown) {
       const errorMsg: ChatMessage = {
         id: `err-${Date.now()}`,
         role: "assistant",
-        content:
-          "I encountered an error querying the profile knowledge base. Please ask again or explore the projects section directly.",
+        content: err instanceof Error
+          ? `I couldn't reach the AI service: ${err.message}`
+          : "I encountered an error querying the assistant. Please try again.",
         timestamp: "Error",
       };
       setMessages((prev) => [...prev, errorMsg]);
@@ -164,7 +165,7 @@ export function AskRushikeshModal({
         content:
           "Conversation cleared. How can I assist you with Rushikesh's professional experience or projects today?",
         timestamp: "Just now",
-        provider: "grounded-rag",
+        provider: "gemini-2.5-flash (Live LLM)",
       },
     ]);
   };
@@ -203,12 +204,12 @@ export function AskRushikeshModal({
                     Ask Rushikesh
                   </h3>
                   <span className="text-xs font-mono px-2 py-0.5 rounded bg-[#222622] text-[#B8F36B] font-bold">
-                    Grounded RAG
+                    Copilot
                   </span>
                 </div>
                 <div className="text-xs font-mono text-[#9CA3AF] flex items-center space-x-1.5 mt-0.5">
                   <span className="w-2 h-2 rounded-full bg-[#B8F36B]"></span>
-                  <span>Strictly Verified Facts</span>
+                  <span>Live Grounded LLM</span>
                 </div>
               </div>
             </div>
@@ -218,6 +219,7 @@ export function AskRushikeshModal({
                 onClick={handleClear}
                 className="p-2 rounded-lg text-[#9CA3AF] hover:text-[#FFFFFF] hover:bg-[#222622] transition-colors"
                 title="Clear conversation"
+                aria-label="Clear conversation"
               >
                 <Trash2 className="w-4 h-4" />
               </button>
@@ -225,6 +227,7 @@ export function AskRushikeshModal({
                 onClick={onClose}
                 className="p-2 rounded-lg text-[#9CA3AF] hover:text-[#FFFFFF] hover:bg-[#222622] transition-colors"
                 title="Close chat"
+                aria-label="Close chat"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -264,20 +267,25 @@ export function AskRushikeshModal({
                       </div>
                     )}
 
-                    {/* Sources Badge */}
-                    {isAssistant && msg.sources && msg.sources.length > 0 && (
-                      <div className="mt-3.5 pt-2.5 border-t border-[#262B26] flex flex-wrap gap-1.5 items-center">
-                        <span className="text-xs font-mono text-[#9CA3AF] uppercase">
-                          Source:
-                        </span>
-                        {msg.sources.map((s, idx) => (
-                          <span
-                            key={idx}
-                            className="text-xs font-mono px-2 py-0.5 rounded bg-[#0C0D0C] text-[#B8F36B] border border-[#2B302B] font-medium"
-                          >
-                            {s}
-                          </span>
-                        ))}
+                    {/* Provider & Sources Badges */}
+                    {isAssistant && (
+                      <div className="mt-3.5 pt-2.5 border-t border-[#262B26] flex flex-wrap gap-2 items-center justify-between text-xs font-mono">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {msg.provider && (
+                            <span className="px-2 py-0.5 rounded bg-[#1C261C] text-[#B8F36B] border border-[#2B302B] font-semibold flex items-center gap-1">
+                              <Sparkles className="w-3 h-3 text-[#B8F36B]" />
+                              {msg.provider}
+                            </span>
+                          )}
+                          {msg.sources && msg.sources.map((s, idx) => (
+                            <span
+                              key={idx}
+                              className="px-2 py-0.5 rounded bg-[#0C0D0C] text-[#9CA3AF] border border-[#2B302B]"
+                            >
+                              {s}
+                            </span>
+                          ))}
+                        </div>
                       </div>
                     )}
                   </div>
