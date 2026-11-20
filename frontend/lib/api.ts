@@ -1,7 +1,7 @@
 import { Profile, Project, ContactFormData } from "./types";
 import { initialProfile } from "../data/initialProfile";
 
-const rawApiBase = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8001";
+const rawApiBase = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 const API_BASE = rawApiBase.replace(/\/+$/, "");
 const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
 

@@ -108,7 +108,7 @@ export function ExperienceTimeline({ experiences, internships }: ExperienceTimel
                       {exp.keyContributions.map((kc, i) => (
                         <li key={i} className="flex items-start space-x-3 text-base sm:text-lg text-[#F3F4F6] leading-relaxed">
                           <CheckCircle2 className="w-5 h-5 text-[#B8F36B] shrink-0 mt-1" />
-                          <span>{kc}</span>
+                          <span>{kc.replace(/^(BidCraft|AgentOps):\s*/i, "")}</span>
                         </li>
                       ))}
                     </ul>
@@ -194,7 +194,7 @@ export function ExperienceTimeline({ experiences, internships }: ExperienceTimel
                       {intern.keyContributions.slice(0, 2).map((kc, i) => (
                         <li key={i} className="text-sm font-mono text-[#D1D5DB] flex items-start space-x-2">
                           <span className="text-[#B8F36B]">›</span>
-                          <span>{kc}</span>
+                          <span>{kc.replace(/^(BidCraft|AgentOps):\s*/i, "")}</span>
                         </li>
                       ))}
                     </ul>

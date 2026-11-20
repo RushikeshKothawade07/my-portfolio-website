@@ -190,23 +190,13 @@ export const initialProfile: Profile = {
         "Docker"
       ],
       keyContributions: [
-        "BidCraft: Owned end-to-end architecture and rollout of a stateful GenAI platform on GCP using Python, LangGraph, and Vertex AI (Gemini 2.5 Pro), reducing proposal turnaround time by 80% across 4+ business lines.",
-        "BidCraft: Engineered a two-stage hybrid retrieval pipeline in BigQuery using dense embeddings and keyword search across 1,500+ historical proposals, reducing Stage-2 search space by 90%+ to improve context precision.",
-        "BidCraft: Orchestrated dependency-aware multi-agent workflows with claim-level grounding to automate RFP analysis, Q&A synthesis, and generation of 25+ slide PowerPoint decks in under 6 minutes.",
-        "BidCraft: Built an event-driven asynchronous pipeline using Cloud Run and Pub/Sub, optimizing concurrency and memory limits to prevent OOM failures during traffic spikes while maintaining zero idle cost.",
-        "AgentOps: Optimized SQL query execution, database access patterns, and API processing workflows, reducing query execution time by 30% and p95 API response latency by 25% through query profiling and performance tuning.",
-        "AgentOps: Migrated 10+ core microservice APIs from Flask to asynchronous FastAPI with Pydantic schemas, increasing concurrent request throughput by 3.5x and reducing p99 latency by 35%."
+        "Owned end-to-end architecture and rollout of a stateful GenAI platform on GCP using Python, LangGraph, and Vertex AI (Gemini 2.5 Pro), reducing proposal turnaround time by 80% across 4+ business lines.",
+        "Engineered a two-stage hybrid retrieval pipeline in BigQuery using dense embeddings and keyword search across 1,500+ historical proposals, reducing Stage-2 search space by 90%+ to improve context precision.",
+        "Orchestrated dependency-aware multi-agent workflows with claim-level grounding to automate RFP analysis, Q&A synthesis, and generation of 25+ slide PowerPoint decks in under 6 minutes.",
+        "Built an event-driven asynchronous pipeline using Cloud Run and Pub/Sub, optimizing concurrency and memory limits to prevent OOM failures during traffic spikes while maintaining zero idle cost.",
+        "Optimized SQL query execution, database access patterns, and API processing workflows, reducing query execution time by 30% and p95 API response latency by 25% through query profiling and performance tuning.",
+        "Migrated 10+ core microservice APIs from Flask to asynchronous FastAPI with Pydantic schemas, increasing concurrent request throughput by 3.5x and reducing p99 latency by 35%."
       ],
-      spotlightProject: {
-        name: "BidCraft – Enterprise RFP Automation Platform",
-        summary: "Enterprise-grade RFP automation platform on GCP orchestrating dependency-aware multi-agent workflows to synthesize proposal drafts and generate 25+ slide PowerPoint decks in under 6 minutes.",
-        highlights: [
-          "LangGraph stateful multi-agent workflows with claim-level grounding",
-          "Two-stage hybrid retrieval in BigQuery cutting search space by 90%+",
-          "Vertex AI (Gemini 2.5 Pro) with 80% faster proposal turnaround across 4+ business lines",
-          "Event-driven Cloud Run & Pub/Sub architecture with zero idle cost"
-        ],
-      },
     },
     {
       id: "digitalmain",
