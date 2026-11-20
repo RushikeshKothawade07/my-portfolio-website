@@ -19,6 +19,7 @@ class ProfileModel(Base):
     summary = Column(Text, nullable=False)
     career_direction = Column(Text, nullable=False)
     email = Column(String(150), nullable=False)
+    phone = Column(String(50), default="+91 95116 06016")
     linkedin = Column(String(255), nullable=False)
     github = Column(String(255), nullable=False)
     resume_url = Column(String(255), default="/resume.pdf")
@@ -100,6 +101,7 @@ class EducationModel(Base):
     period = Column(String(100), nullable=False)
     status = Column(String(50), default="Completed")
     details = Column(Text, nullable=False)
+    cgpa = Column(String(50), nullable=True)
     logo_url = Column(String(500), nullable=True)
     order_index = Column(Integer, default=0)
 

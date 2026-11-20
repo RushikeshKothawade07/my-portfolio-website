@@ -7,9 +7,9 @@ interface AboutProps {
 }
 
 export function About({
-  summary = "AI Engineer with 2.5+ years of experience engineering production GenAI applications, multi-agent architectures, and scalable backend pipelines. Currently at Deloitte building intelligent document automation, hybrid RAG over BigQuery, and autonomous LangGraph workflows. Previously developed machine learning microservices and data pipelines at DigitalMain.",
+  summary = "AI Engineer with 2.5+ years of experience engineering production GenAI applications, multi-agent systems, and scalable backend infrastructure. Currently at Deloitte (Analyst – Generative AI & LLM Engineering | Technology & Transformation, AI & Data) architecting enterprise GenAI platforms like BidCraft and AgentOps on GCP using LangGraph, Vertex AI (Gemini 2.5 Pro), BigQuery hybrid retrieval, and Cloud Run microservices. Previously Machine Learning Engineer at DigitalMain building multimodal document pipelines (Docling) and LangGraph research agents. Pursuing M.Tech in AI & ML from BITS Pilani (CGPA 7.50) and B.Tech from VIIT Pune (CGPA 9.64).",
   careerDirection = "Actively strengthening engineering fundamentals, system design, and distributed architectures while preparing for high-impact opportunities at leading product-based technology companies and FAANG.",
-  currentRole = "Data Science Analyst at Deloitte",
+  currentRole = "Analyst – Generative AI & LLM Engineering at Deloitte",
 }: AboutProps) {
   return (
     <section id="about" className="py-24 border-t border-[#232723]">
@@ -45,7 +45,7 @@ export function About({
             <div className="p-5 rounded-2xl bg-[#181A18] border border-[#282C28] space-y-1.5">
               <span className="text-sm font-mono uppercase text-[#B8F36B] font-bold">Current Role</span>
               <div className="text-base sm:text-lg font-bold text-[#FFFFFF]">{currentRole}</div>
-              <div className="text-sm font-mono text-[#D1D5DB]">Deloitte • India</div>
+              <div className="text-sm font-mono text-[#D1D5DB]">Deloitte • Hyderabad, India</div>
             </div>
 
             <div className="p-5 rounded-2xl bg-[#181A18] border border-[#282C28] space-y-1.5">
@@ -57,7 +57,7 @@ export function About({
             <div className="p-5 rounded-2xl bg-[#181A18] border border-[#282C28] space-y-1.5">
               <span className="text-sm font-mono uppercase text-[#B8F36B] font-bold">Trajectory</span>
               <div className="text-base sm:text-lg font-bold text-[#FFFFFF]">Product &amp; FAANG Readiness</div>
-              <div className="text-sm font-mono text-[#D1D5DB]">GATE AIR 3506 • M.Tech (BITS)</div>
+              <div className="text-sm font-mono text-[#D1D5DB]">GATE AIR 3506 (Score 441) • BITS (CGPA 7.50)</div>
             </div>
           </div>
         </div>

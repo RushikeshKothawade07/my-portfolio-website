@@ -1,5 +1,6 @@
 export interface ContactInfo {
   email: string;
+  phone?: string;
   linkedin: string;
   github: string;
   resumeUrl: string;
@@ -69,6 +70,7 @@ export interface Education {
   degree: string;
   period: string;
   status: string;
+  cgpa?: string;
   details: string;
   logoUrl?: string;
 }
@@ -146,6 +148,7 @@ export interface Profile {
   currentlyExploring: CurrentlyExploringItem[];
   athleticPursuits: AthleticPursuit[];
   profileLinks: EngineeringProfileLink[];
+  faq?: { question: string; answer: string }[];
 }
 
 export interface ChatMessage {

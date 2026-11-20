@@ -60,7 +60,7 @@ export function Footer({ contacts }: FooterProps) {
             <div className="flex flex-wrap items-center gap-3 pt-1">
               <div className="inline-flex items-center space-x-2.5 px-3.5 py-2 rounded-lg bg-[#141614] border border-[#262A26] text-sm font-mono text-[#D1D5DB]">
                 <span className="w-2.5 h-2.5 rounded-full bg-[#B8F36B]"></span>
-                <span>Pune / Bengaluru, India</span>
+                <span>Hyderabad, India</span>
                 <span className="text-[#333833]">|</span>
                 <span className="text-[#F9FAFB] font-semibold">{istTime ? `${istTime} IST` : "IST"}</span>
               </div>

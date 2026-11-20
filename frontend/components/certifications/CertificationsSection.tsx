@@ -88,7 +88,7 @@ export function CertificationsSection({ certifications, achievements = [] }: Cer
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {achievements.map((ach, idx) => {
-                const photoUrl = ach.imageUrl || `/certificates/gate-scorecard.png`;
+                const photoUrl = ach.imageUrl;
                 return (
                   <div
                     key={idx}
@@ -116,6 +116,7 @@ export function CertificationsSection({ certifications, achievements = [] }: Cer
                       </p>
 
                       {/* Photo / Scorecard Thumbnail Slot */}
+                      {photoUrl && (
                       <div
                         onClick={() => setSelectedPhoto({ title: ach.title, url: photoUrl })}
                         className="relative w-full h-36 rounded-xl bg-[#0C0D0C] border border-[#262A26] hover:border-[#B8F36B]/50 transition-all cursor-pointer overflow-hidden group flex items-center justify-center"
@@ -129,6 +130,7 @@ export function CertificationsSection({ certifications, achievements = [] }: Cer
                           fallbackHelp={`Scorecard: ${ach.title}`}
                         />
                       </div>
+                      )}
                     </div>
 
                     <div className="pt-3 border-t border-[#262A26] flex items-center justify-between text-sm font-mono">

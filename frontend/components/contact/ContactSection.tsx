@@ -104,7 +104,7 @@ export function ContactSection({ contacts }: ContactSectionProps) {
 
               <div className="flex items-center justify-between gap-3 p-4 rounded-xl bg-[#0C0D0C] border border-[#262A26]">
                 <span className="font-mono text-base sm:text-lg text-[#FFFFFF] font-bold truncate">
-                  {safeContacts?.email || "rushikeshkothawade21@gmail.com"}
+                  {safeContacts?.email || "rushikeshkothawade1@gmail.com"}
                 </span>
                 <button
                   type="button"
@@ -120,6 +120,20 @@ export function ContactSection({ contacts }: ContactSectionProps) {
                   )}
                 </button>
               </div>
+
+              {safeContacts?.phone && (
+                <div className="flex items-center justify-between gap-3 p-4 rounded-xl bg-[#0C0D0C] border border-[#262A26]">
+                  <span className="font-mono text-base sm:text-lg text-[#FFFFFF] font-bold truncate">
+                    {safeContacts.phone}
+                  </span>
+                  <a
+                    href={`tel:${safeContacts.phone.replace(/\s+/g, '')}`}
+                    className="px-2.5 py-1 rounded-md bg-[#181A18] hover:bg-[#222622] text-[#B8F36B] transition-colors shrink-0 font-mono text-xs font-bold"
+                  >
+                    Call
+                  </a>
+                </div>
+              )}
 
               <p className="text-base text-[#F3F4F6] leading-relaxed">
                 Preferred for interview requests, architectural discussions, or technical collaboration inquiries.

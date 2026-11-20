@@ -638,6 +638,8 @@ async def update_profile(
         profile.career_direction = p.careerDirection
     if p.email is not None:
         profile.email = p.email
+    if p.phone is not None:
+        profile.phone = p.phone
     if p.linkedin is not None:
         profile.linkedin = p.linkedin
     if p.github is not None:
@@ -686,6 +688,7 @@ async def list_education(
             "period": e.period,
             "status": e.status,
             "details": e.details,
+            "cgpa": getattr(e, "cgpa", None),
             "logoUrl": e.logo_url,
             "orderIndex": e.order_index
         }
@@ -707,6 +710,7 @@ async def add_education(
         period=edu.period,
         status=edu.status or "Completed",
         details=edu.details,
+        cgpa=edu.cgpa,
         logo_url=edu.logoUrl,
         order_index=99
     )
@@ -738,6 +742,8 @@ async def update_education(
         item.status = edu.status
     if edu.details is not None:
         item.details = edu.details
+    if edu.cgpa is not None:
+        item.cgpa = edu.cgpa
     if edu.logoUrl is not None:
         item.logo_url = edu.logoUrl
 

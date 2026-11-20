@@ -15,118 +15,139 @@ def load_static_profile_json() -> Dict[str, Any]:
     with open(JSON_PATH, "r", encoding="utf-8") as f:
         return json.load(f)
 
-async def seed_database_if_empty(db: AsyncSession):
+async def sync_resume_to_database(db: AsyncSession):
+    """Synchronize the database with the official resume knowledge_base/profile.json."""
     data = load_static_profile_json()
-    
-    # Check if profile exists
-    result = await db.execute(select(ProfileModel))
-    existing_profile = result.scalars().first()
-    if not existing_profile:
-        # 1. Profile
-        profile = ProfileModel(
-            id="default",
-            name=data["name"],
-            headline=data["headline"],
-            current_role=data["currentRole"],
-            location=data["location"],
-            status_indicator=data.get("statusIndicator", "Online"),
-            years_of_experience=data.get("yearsOfExperience", "2.5+"),
-            focus=data.get("focus", "GenAI / Systems"),
-            summary=data["summary"],
-            career_direction=data["careerDirection"],
-            email=data["contacts"]["email"],
-            linkedin=data["contacts"]["linkedin"],
-            github=data["contacts"]["github"],
-            resume_url=data["contacts"].get("resumeUrl", "/resume.pdf"),
-            cover_letter_url=data["contacts"].get("coverLetterUrl", "/cover-letter.pdf"),
-            profile_links=data.get("profileLinks", []),
-            achievements=data.get("achievements", []),
-            beliefs=data.get("beliefs", []),
-            hero_title=data.get("heroTitle", "Thinking. Building. Delivering."),
-            hero_description=data.get("heroDescription", "I build production GenAI workflows, multi-agent systems, and scalable backend infrastructure that solve real-world problems.")
-        )
+
+    # 1. Update Profile
+    result = await db.execute(select(ProfileModel).filter(ProfileModel.id == "default"))
+    profile = result.scalars().first()
+    if not profile:
+        profile = ProfileModel(id="default")
         db.add(profile)
 
-        # 2. Projects
-        for idx, p in enumerate(data.get("projects", [])):
-            project = ProjectModel(
-                id=p["id"],
-                slug=p["slug"],
-                title=p["title"],
-                tagline=p["tagline"],
-                category=p.get("category", "GenAI & Systems"),
-                featured=p.get("featured", True),
-                problem=p["problem"],
-                architecture=p["architecture"],
-                technologies=p["technologies"],
-                challenges=p.get("challenges", []),
-                decisions=p.get("decisions", []),
-                highlights=p.get("highlights", []),
-                github_url=p.get("githubUrl"),
-                live_url=p.get("liveUrl"),
-                image_url=p.get("imageUrl"),
+    profile.name = data["name"]
+    profile.headline = data["headline"]
+    profile.current_role = data["currentRole"]
+    profile.location = data["location"]
+    profile.status_indicator = data.get("statusIndicator", "Online")
+    profile.years_of_experience = data.get("yearsOfExperience", "2.5+")
+    profile.focus = data.get("focus", "GenAI / Systems")
+    profile.summary = data["summary"]
+    profile.career_direction = data["careerDirection"]
+    profile.email = data["contacts"]["email"]
+    profile.phone = data["contacts"].get("phone", "+91 95116 06016")
+    profile.linkedin = data["contacts"]["linkedin"]
+    profile.github = data["contacts"]["github"]
+    profile.resume_url = data["contacts"].get("resumeUrl", "/resume.pdf")
+    profile.cover_letter_url = data["contacts"].get("coverLetterUrl", "/cover-letter.pdf")
+    profile.profile_links = data.get("profileLinks", [])
+    profile.achievements = data.get("achievements", [])
+    profile.beliefs = data.get("beliefs", [])
+    profile.hero_title = data.get("heroTitle", "Thinking. Building. Delivering.")
+    profile.hero_description = data.get("heroDescription", "I build production GenAI workflows, multi-agent systems, and scalable backend infrastructure that solve real-world problems.")
+
+    # 2. Sync Projects (replace projects with official resume list)
+    existing_projects = (await db.execute(select(ProjectModel))).scalars().all()
+    for ep in existing_projects:
+        await db.delete(ep)
+
+    for idx, p in enumerate(data.get("projects", [])):
+        project = ProjectModel(
+            id=p["id"],
+            slug=p["slug"],
+            title=p["title"],
+            tagline=p["tagline"],
+            category=p.get("category", "GenAI & Systems"),
+            featured=p.get("featured", True),
+            problem=p["problem"],
+            architecture=p["architecture"],
+            technologies=p["technologies"],
+            challenges=p.get("challenges", []),
+            decisions=p.get("decisions", []),
+            highlights=p.get("highlights", []),
+            github_url=p.get("githubUrl"),
+            live_url=p.get("liveUrl"),
+            image_url=p.get("imageUrl"),
+            order_index=idx
+        )
+        db.add(project)
+
+    # 3. Sync Skills
+    existing_skills = (await db.execute(select(SkillModel))).scalars().all()
+    for es in existing_skills:
+        await db.delete(es)
+
+    for cat_name, skill_list in data.get("skills", {}).items():
+        for idx, s in enumerate(skill_list):
+            skill = SkillModel(
+                category=cat_name,
+                name=s,
                 order_index=idx
             )
-            db.add(project)
+            db.add(skill)
 
-        # 3. Skills
-        for cat_name, skill_list in data.get("skills", {}).items():
-            for idx, s in enumerate(skill_list):
-                skill = SkillModel(
-                    category=cat_name,
-                    name=s,
-                    order_index=idx
-                )
-                db.add(skill)
+    # 4. Sync Experiences
+    existing_exps = (await db.execute(select(ExperienceModel))).scalars().all()
+    for ee in existing_exps:
+        await db.delete(ee)
 
-        # 4. Experiences
-        for idx, exp in enumerate(data.get("experiences", [])):
-            experience = ExperienceModel(
-                id=exp["id"],
-                company=exp["company"],
-                role=exp["role"],
-                period=exp["period"],
-                location=exp.get("location", "India"),
-                type=exp.get("type", "Full-time"),
-                description=exp["description"],
-                technologies=exp.get("technologies", []),
-                key_contributions=exp.get("keyContributions", []),
-                spotlight_project=exp.get("spotlightProject"),
-                order_index=idx
-            )
-            db.add(experience)
+    for idx, exp in enumerate(data.get("experiences", [])):
+        experience = ExperienceModel(
+            id=exp["id"],
+            company=exp["company"],
+            role=exp["role"],
+            period=exp["period"],
+            location=exp.get("location", "India"),
+            type=exp.get("type", "Full-time"),
+            description=exp["description"],
+            technologies=exp.get("technologies", []),
+            key_contributions=exp.get("keyContributions", []),
+            spotlight_project=exp.get("spotlightProject"),
+            logo_url=exp.get("logoUrl"),
+            order_index=idx
+        )
+        db.add(experience)
 
-        # 5. Certifications
-        for idx, cert in enumerate(data.get("certifications", [])):
-            certification = CertificationModel(
-                id=cert["id"],
-                name=cert["name"],
-                issuer=cert["issuer"],
-                issued=cert.get("issued", "Issued"),
-                credential_id=cert.get("credentialId", "Verified"),
-                verification_url=cert["verificationUrl"],
-                status=cert.get("status", "Active"),
-                badge=cert.get("badge"),
-                order_index=idx
-            )
-            db.add(certification)
+    # 5. Sync Education
+    existing_edus = (await db.execute(select(EducationModel))).scalars().all()
+    for ed in existing_edus:
+        await db.delete(ed)
 
-    # 6. Education - ensure seeded if empty
-    edu_check = await db.execute(select(EducationModel))
-    if not edu_check.scalars().first():
-        for idx, edu in enumerate(data.get("education", [])):
-            education = EducationModel(
-                id=edu.get("id") or f"edu-{idx}",
-                institution=edu["institution"],
-                program=edu["program"],
-                degree=edu["degree"],
-                period=edu["period"],
-                status=edu.get("status", "Completed"),
-                details=edu["details"],
-                logo_url=edu.get("logoUrl"),
-                order_index=idx
-            )
-            db.add(education)
+    for idx, edu in enumerate(data.get("education", [])):
+        education = EducationModel(
+            id=edu.get("id") or f"edu-{idx}",
+            institution=edu["institution"],
+            program=edu["program"],
+            degree=edu["degree"],
+            period=edu["period"],
+            status=edu.get("status", "Completed"),
+            cgpa=edu.get("cgpa"),
+            details=edu["details"],
+            logo_url=edu.get("logoUrl"),
+            order_index=idx
+        )
+        db.add(education)
+
+    # 6. Certifications
+    existing_certs = (await db.execute(select(CertificationModel))).scalars().all()
+    for ec in existing_certs:
+        await db.delete(ec)
+
+    for idx, cert in enumerate(data.get("certifications", [])):
+        certification = CertificationModel(
+            id=cert["id"],
+            name=cert["name"],
+            issuer=cert["issuer"],
+            issued=cert.get("issued", "Issued"),
+            credential_id=cert.get("credentialId", "Verified"),
+            verification_url=cert["verificationUrl"],
+            status=cert.get("status", "Active"),
+            badge=cert.get("badge"),
+            image_url=cert.get("imageUrl"),
+            order_index=idx
+        )
+        db.add(certification)
 
     # 7. Recommendations - ensure seeded if empty
     rec_check = await db.execute(select(RecommendationModel))
@@ -147,6 +168,32 @@ async def seed_database_if_empty(db: AsyncSession):
             db.add(recommendation)
 
     await db.commit()
+
+async def seed_database_if_empty(db: AsyncSession):
+    data = load_static_profile_json()
+    
+    # Check if profile exists
+    result = await db.execute(select(ProfileModel))
+    existing_profile = result.scalars().first()
+    if not existing_profile:
+        await sync_resume_to_database(db)
+    else:
+        # Also ensure phone and cgpa are updated if missing or outdated
+        updated = False
+        if not getattr(existing_profile, "phone", None):
+            existing_profile.phone = data["contacts"].get("phone", "+91 95116 06016")
+            updated = True
+        if existing_profile.email != data["contacts"]["email"]:
+            existing_profile.email = data["contacts"]["email"]
+            updated = True
+        if existing_profile.current_role != data["currentRole"]:
+            existing_profile.current_role = data["currentRole"]
+            updated = True
+        if existing_profile.location != data["location"]:
+            existing_profile.location = data["location"]
+            updated = True
+        if updated:
+            await db.commit()
 
 async def get_full_profile_data(db: AsyncSession) -> Dict[str, Any]:
     static_data = load_static_profile_json()
@@ -186,6 +233,7 @@ async def get_full_profile_data(db: AsyncSession) -> Dict[str, Any]:
         static_data["careerDirection"] = profile_db.career_direction
         static_data["contacts"] = {
             "email": profile_db.email,
+            "phone": getattr(profile_db, 'phone', None) or static_data["contacts"].get("phone", "+91 95116 06016"),
             "linkedin": profile_db.linkedin,
             "github": profile_db.github,
             "resumeUrl": profile_db.resume_url,
@@ -286,6 +334,7 @@ async def get_full_profile_data(db: AsyncSession) -> Dict[str, Any]:
                 "degree": edu.degree,
                 "period": edu.period,
                 "status": edu.status,
+                "cgpa": getattr(edu, "cgpa", None),
                 "details": edu.details,
                 "logoUrl": edu.logo_url
             }

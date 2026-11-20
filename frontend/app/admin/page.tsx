@@ -105,14 +105,15 @@ export default function AdminPortalPage() {
     heroDescription:
       "I build production GenAI workflows, multi-agent systems, and scalable backend infrastructure that solve real-world problems.",
     name: "Rushikesh Kothawade",
-    currentRole: "Data Science Analyst at Deloitte",
+    currentRole: "Analyst – Generative AI & LLM Engineering at Deloitte",
     location: "India",
     yearsOfExperience: "2.5+",
     focus: "GenAI / Systems",
     statusIndicator: "Online",
     summary: "",
     careerDirection: "",
-    email: "rushikeshkothawade21@gmail.com",
+    email: "rushikeshkothawade1@gmail.com",
+    phone: "+91 95116 06016",
     linkedin: "https://linkedin.com/in/rushikesh-kothawade",
     github: "https://github.com/rushikeshkothawade",
     resumeUrl: "/resume.pdf",
@@ -263,6 +264,7 @@ export default function AdminPortalPage() {
     degree: "",
     period: "",
     status: "Completed",
+    cgpa: "",
     details: "",
     logoUrl: "",
   });
@@ -272,6 +274,7 @@ export default function AdminPortalPage() {
     degree: "",
     period: "",
     status: "Completed",
+    cgpa: "",
     details: "",
     logoUrl: "",
   });
@@ -345,14 +348,15 @@ export default function AdminPortalPage() {
           data.heroDescription ||
           "I build production GenAI workflows, multi-agent systems, and scalable backend infrastructure that solve real-world problems.",
         name: data.name || "Rushikesh Kothawade",
-        currentRole: data.currentRole || "Data Science Analyst at Deloitte",
-        location: data.location || "India",
+        currentRole: data.currentRole || "Analyst – Generative AI & LLM Engineering at Deloitte",
+        location: data.location || "Hyderabad, India",
         yearsOfExperience: data.yearsOfExperience || "2.5+",
         focus: data.focus || "GenAI / Systems",
         statusIndicator: data.statusIndicator || "Online",
         summary: data.summary || "",
         careerDirection: data.careerDirection || "",
-        email: data.contacts?.email || "rushikeshkothawade21@gmail.com",
+        email: data.contacts?.email || "rushikeshkothawade1@gmail.com",
+        phone: data.contacts?.phone || "+91 95116 06016",
         linkedin: data.contacts?.linkedin || "",
         github: data.contacts?.github || "",
         resumeUrl: data.contacts?.resumeUrl || "/resume.pdf",
@@ -400,6 +404,7 @@ export default function AdminPortalPage() {
           summary: heroBioForm.summary,
           careerDirection: heroBioForm.careerDirection,
           email: heroBioForm.email,
+          phone: heroBioForm.phone,
           linkedin: heroBioForm.linkedin,
           github: heroBioForm.github,
           resumeUrl: heroBioForm.resumeUrl,
@@ -1496,6 +1501,21 @@ export default function AdminPortalPage() {
                     value={heroBioForm.email}
                     onChange={(e) =>
                       setHeroBioForm({ ...heroBioForm, email: e.target.value })
+                    }
+                    className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-[11px] font-mono uppercase text-[#999E97]">
+                    Phone Number
+                  </label>
+                  <input
+                    type="tel"
+                    placeholder="+91 95116 06016"
+                    value={heroBioForm.phone || ""}
+                    onChange={(e) =>
+                      setHeroBioForm({ ...heroBioForm, phone: e.target.value })
                     }
                     className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
                   />
@@ -3353,6 +3373,21 @@ export default function AdminPortalPage() {
                     <option value="Graduated">Graduated</option>
                   </select>
                 </div>
+
+                <div className="space-y-1">
+                  <label className="text-[11px] font-mono uppercase text-[#999E97]">
+                    CGPA / Honors (e.g. CGPA: 7.50/10.00)
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="CGPA: 7.50/10.00"
+                    value={newEducation.cgpa || ""}
+                    onChange={(e) =>
+                      setNewEducation({ ...newEducation, cgpa: e.target.value })
+                    }
+                    className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
+                  />
+                </div>
               </div>
 
               <div className="space-y-1">
@@ -3485,6 +3520,21 @@ export default function AdminPortalPage() {
                               <option value="Completed">Completed</option>
                               <option value="Graduated">Graduated</option>
                             </select>
+                          </div>
+
+                          <div className="space-y-1">
+                            <label className="text-[11px] font-mono uppercase text-[#999E97]">
+                              CGPA / Honors
+                            </label>
+                            <input
+                              type="text"
+                              placeholder="CGPA: 7.50/10.00"
+                              value={editEduForm.cgpa || ""}
+                              onChange={(e) =>
+                                setEditEduForm({ ...editEduForm, cgpa: e.target.value })
+                              }
+                              className="w-full px-3.5 py-2 rounded-lg bg-[#101110] border border-[#292D28] text-xs text-[#F2F2EC] focus:border-[#B8F36B]"
+                            />
                           </div>
                         </div>
 

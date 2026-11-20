@@ -105,7 +105,7 @@ export function ExperienceTimeline({ experiences, internships }: ExperienceTimel
                 {exp.keyContributions && exp.keyContributions.length > 0 && (
                   <div className="space-y-2 pt-1">
                     <ul className="space-y-2.5">
-                      {exp.keyContributions.slice(0, 3).map((kc, i) => (
+                      {exp.keyContributions.map((kc, i) => (
                         <li key={i} className="flex items-start space-x-3 text-base sm:text-lg text-[#F3F4F6] leading-relaxed">
                           <CheckCircle2 className="w-5 h-5 text-[#B8F36B] shrink-0 mt-1" />
                           <span>{kc}</span>

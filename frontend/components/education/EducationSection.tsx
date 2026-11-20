@@ -71,9 +71,16 @@ export function EducationSection({ education }: EducationSectionProps) {
                   </div>
                 </div>
 
-                <span className="inline-flex items-center px-3.5 py-1.5 rounded-full text-sm font-mono bg-[#181A18] border border-[#2B302B] text-[#B8F36B] font-bold w-fit">
-                  {edu.status}
-                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  {edu.cgpa && (
+                    <span className="inline-flex items-center px-3.5 py-1.5 rounded-full text-sm font-mono bg-[#1E251A] border border-[#B8F36B]/40 text-[#B8F36B] font-bold w-fit">
+                      {edu.cgpa}
+                    </span>
+                  )}
+                  <span className="inline-flex items-center px-3.5 py-1.5 rounded-full text-sm font-mono bg-[#181A18] border border-[#2B302B] text-[#D1D5DB] font-bold w-fit">
+                    {edu.status}
+                  </span>
+                </div>
               </div>
 
               <div className="pt-3 border-t border-[#262A26] space-y-2">

@@ -4,6 +4,7 @@ from datetime import datetime
 
 class ContactInfo(BaseModel):
     email: str
+    phone: Optional[str] = "+91 95116 06016"
     linkedin: str
     github: str
     resumeUrl: str
@@ -67,6 +68,7 @@ class EducationSchema(BaseModel):
     period: str
     status: str
     details: str
+    cgpa: Optional[str] = None
     logoUrl: Optional[str] = None
 
 class RecommendationSchema(BaseModel):
@@ -149,6 +151,7 @@ class UpdateProfileRequest(BaseModel):
     summary: Optional[str] = None
     careerDirection: Optional[str] = None
     email: Optional[str] = None
+    phone: Optional[str] = None
     linkedin: Optional[str] = None
     github: Optional[str] = None
     resumeUrl: Optional[str] = None
@@ -168,6 +171,7 @@ class CreateEducationRequest(BaseModel):
     period: str
     status: str = "Completed"
     details: str
+    cgpa: Optional[str] = None
     logoUrl: Optional[str] = None
 
 class UpdateEducationRequest(BaseModel):
@@ -177,6 +181,7 @@ class UpdateEducationRequest(BaseModel):
     period: Optional[str] = None
     status: Optional[str] = None
     details: Optional[str] = None
+    cgpa: Optional[str] = None
     logoUrl: Optional[str] = None
 
 class CreateRecommendationRequest(BaseModel):
