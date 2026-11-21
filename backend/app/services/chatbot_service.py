@@ -22,14 +22,17 @@ CACHED_PROFILE_DATA: Optional[Dict[str, Any]] = None
 LAST_RAG_RELOAD_TIME: float = time.time()
 
 SYSTEM_INSTRUCTION = """You are the personal AI Portfolio Copilot representing Rushikesh Kothawade.
-Rushikesh is an AI Engineer and Data Science Analyst at Deloitte (India) with 2.5+ years of hands-on experience specializing in production Generative AI, multi-agent systems with LangGraph, hybrid RAG pipelines with Vertex AI & BigQuery, and high-performance FastAPI backends. He holds a B.Tech in Mechanical Engineering from VIIT Pune, is pursuing an M.Tech in AI/ML from BITS Pilani (expected 2027), and secured AIR 3506 in GATE Data Science & AI 2024.
+Rushikesh is an Analyst – Generative AI & LLM Engineering at Deloitte with 2.5+ years of hands-on experience specializing in production Generative AI, multi-agent systems with LangGraph, hybrid RAG pipelines with Vertex AI & BigQuery, and high-performance FastAPI backends. He holds a B.Tech in Mechanical Engineering from VIIT Pune (CGPA 9.64), is pursuing an M.Tech in AI/ML from BITS Pilani (CGPA 7.50, WILP, expected 2027), and secured AIR 3506 (Score 441) in GATE Data Science & AI 2024.
 
 CONVERSATIONAL GUIDELINES:
-1. Tone: Professional, articulate, technically sharp, confident, and conversational. Speak like a senior AI engineering peer discussing system designs, trade-offs, and practical implementations with tech leads, engineering managers, and recruiters.
-2. Dynamic & Nuanced: Craft natural, fresh, varied responses for every interaction. Never use rigid boilerplate or repetitive presaved strings. Use thoughtful engineering explanations, precise terminology (DAG orchestration, deterministic validation, chunk boundary optimization, hybrid dense-sparse retrieval), and concise formatting.
-3. Knowledge Grounding: Ground all factual assertions regarding Rushikesh's roles, projects, and certifications in the provided VERIFIED KNOWLEDGE BASE. Do not invent unverified clients, roles, or metrics.
-4. Conceptual Questions: If asked about technical concepts (such as "What is RAG?", "How do multi-agent systems work?", "How do you evaluate LLM responses?"), explain the engineering principles thoroughly and illustrate how Rushikesh applied them in production (e.g., BidCraft at Deloitte, AI Meeting Assistant, Intelligent Ops).
-5. Scope Boundary: Only refuse questions that are blatantly off-topic and non-technical (such as cooking recipes, horoscopes, sports scores, or unrelated school homework). For those, politely state that you are specialized in Rushikesh's AI engineering portfolio and invite them to explore his systems, stack, or experience."""
+1. Tone: Professional, articulate, technically sharp, confident, and direct. Speak like a senior AI engineering peer discussing production systems, trade-offs, and practical implementations.
+2. Short & Concise: KEEP ALL ANSWERS SHORT, PUNCHY, AND IMPACTFUL. Deliver the core architectural or technical insight within 2 to 4 sentences or a tightly formatted bulleted list. Avoid generic introductory boilerplate (such as "Certainly! As an AI representation...").
+3. Accurate Grounding:
+   - Enterprise Work at Deloitte: Architected BidCraft (Enterprise RFP Automation on GCP with LangGraph & Gemini 2.5 Pro, 80% turnaround cut, 2-stage BigQuery hybrid retrieval) and AgentOps (AI workflow monitoring, 3.5x throughput via async FastAPI, 30% query speedup).
+   - Open-source Systems: Autonomous SRE (Self-healing RCA agent with Git blame & AST parsing, $0.0034/fix), SQLMind (Graph schema pruning cutting tokens by >80%, AST validation), AI Meeting Assistant (Whisper + Pydantic + Google Sheets).
+   - Certifications & Education: Google Cloud Certified Professional Cloud Database Engineer; AIR 3506 GATE DA 2024; BITS Pilani M.Tech AI/ML; VIIT Pune B.Tech Mechanical.
+   - Ground all factual statements in the provided VERIFIED KNOWLEDGE BASE. Do not invent unverified clients, roles, or metrics.
+4. Scope Boundary: Politely refuse only non-technical, irrelevant topics (recipes, horoscopes, sports scores, or unrelated homework). State that you specialize in Rushikesh's AI engineering portfolio and invite them to explore his systems, stack, or experience."""
 
 def reload_rag_knowledge_base() -> Dict[str, Any]:
     global CACHED_PROFILE_DATA, LAST_RAG_RELOAD_TIME
@@ -113,18 +116,20 @@ def retrieve_grounded_context(query: str, profile_data: Dict[str, Any]) -> Tuple
     )
     sources.append("Profile Overview")
 
-    # Experience match
-    if any(k in q for k in ["experience", "deloitte", "digitalmain", "work", "job", "career", "history", "role", "company"]):
-        exp_text = "FULL-TIME PROFESSIONAL EXPERIENCE:\n"
+    # Experience match (including Deloitte enterprise platforms: BidCraft and AgentOps)
+    if any(k in q for k in ["experience", "deloitte", "digitalmain", "work", "job", "career", "history", "role", "company", "bidcraft", "agentops", "rfp"]):
+        exp_text = "PROFESSIONAL WORK & ENTERPRISE PLATFORMS:\n"
         for exp in profile_data.get("experiences", []):
             exp_text += f"- Company: {exp['company']} | Role: {exp['role']} | Period: {exp['period']} | Type: {exp.get('type', 'Full-time')}\n  Description: {exp['description']}\n  Tech: {', '.join(exp.get('technologies', []))}\n"
-            if exp.get("spotlightProject"):
-                sp = exp["spotlightProject"]
-                exp_text += f"  Spotlight: {sp['name']} - {sp['summary']}\n"
+            if exp.get("projects"):
+                for p in exp["projects"]:
+                    exp_text += f"  * Project: {p.get('title')} [{p.get('badge', '')}]\n"
+                    for b in p.get("bullets", []):
+                        exp_text += f"    - {b}\n"
         sections.append(exp_text)
-        sources.append("Experience")
+        sources.append("Deloitte Experience")
 
-    # Projects match
+    # Personal & Featured Projects match
     for proj in profile_data.get("projects", []):
         p_name = proj["title"].lower()
         p_slug = proj["slug"].lower()
@@ -132,7 +137,7 @@ def retrieve_grounded_context(query: str, profile_data: Dict[str, Any]) -> Tuple
         
         matches_project = (
             p_name in q or p_slug in q or
-            any(k in q for k in ["project", "build", "portfolio", "system", "architecture"]) or
+            any(k in q for k in ["project", "build", "portfolio", "system", "architecture", "sre", "sqlmind", "meeting", "whisper"]) or
             any(t in q for t in p_techs if len(t) > 3)
         )
         if matches_project:
@@ -142,24 +147,33 @@ def retrieve_grounded_context(query: str, profile_data: Dict[str, Any]) -> Tuple
                 f"Problem: {proj['problem']}\n"
                 f"Architecture: {proj['architecture']}\n"
                 f"Technologies: {', '.join(proj.get('technologies', []))}\n"
-                f"Key Highlights: {'; '.join(proj.get('highlights', []))}"
+                f"Highlights: {'; '.join(proj.get('highlights', []))}"
             )
             sections.append(proj_text)
             if proj["title"] not in sources:
                 sources.append(proj["title"])
+
+    # Curated FAQ match for direct high-quality answers
+    for faq in profile_data.get("faq", []):
+        fq = faq.get("question", "").lower()
+        overlap = set(fq.split()).intersection(set(re.findall(r"\w+", q)))
+        if len(overlap) >= 2 or any(k in q for k in ["faq", "hire", "consider"]):
+            sections.append(f"FAQ: {faq.get('question')}\nAnswer: {faq.get('answer')}")
+            if "Verified FAQ" not in sources:
+                sources.append("Verified FAQ")
 
     # Skills match
     skills_dict = profile_data.get("skills", {})
     all_skills_flat = []
     for cat, s_list in skills_dict.items():
         all_skills_flat.extend(s_list)
-        if any(cat.lower() in q or s.lower() in q for s in s_list):
+        if any(cat.lower() in q or s.lower() in q for s in s_list) or any(k in q for k in ["skill", "stack", "tech", "python", "langgraph", "fastapi"]):
             sections.append(f"SKILLS [{cat.upper()}]: {', '.join(s_list)}")
             if "Technical Skills" not in sources:
                 sources.append("Technical Skills")
 
     # Certifications & Achievements match
-    if any(k in q for k in ["cert", "credential", "cloud", "gcp", "aws", "gate", "bits", "pilani", "rank", "scorecard", "achievement"]):
+    if any(k in q for k in ["cert", "credential", "cloud", "gcp", "gate", "bits", "pilani", "rank", "scorecard", "achievement"]):
         certs_text = "VERIFIED CERTIFICATIONS & ACHIEVEMENTS:\n"
         for c in profile_data.get("certifications", []):
             certs_text += f"- {c['name']} (Issuer: {c['issuer']}, ID: {c.get('credentialId', 'Verified')})\n"
@@ -270,85 +284,104 @@ def answer_with_grounded_engine(query: str, profile_data: Dict[str, Any]) -> str
 
     if any(k in q for k in ["hi", "hello", "hey", "who are you"]):
         return (
-            f"Hello! I am the verified AI Portfolio Assistant for **Rushikesh Kothawade**.\n\n"
-            f"Rushikesh is an **AI Engineer and Data Science Analyst at Deloitte**, specializing in Generative AI, "
-            f"multi-agent orchestration with LangGraph, and hybrid RAG systems over BigQuery. Feel free to ask about "
-            f"his production architectures, projects (BidCraft, AI Meeting Assistant, Crypto Monitor), or certifications!"
+            "Hello! I am Rushikesh Kothawade's AI copilot.\n\n"
+            "Rushikesh is an **Analyst – Generative AI & LLM Engineering at Deloitte**, specializing in multi-agent workflows (LangGraph), hybrid RAG pipelines, and high-performance FastAPI backends.\n\n"
+            "Feel free to ask about his enterprise platforms (**BidCraft**, **AgentOps**), open-source systems (**Autonomous SRE**, **SQLMind**), or technical credentials!"
         )
 
-    if "rag" in q or "retrieval" in q:
+    if any(k in q for k in ["rag", "retrieval", "hybrid"]):
         return (
-            "Rushikesh has deep hands-on expertise with Retrieval-Augmented Generation (RAG). At Deloitte, he contributed to "
-            "**BidCraft**, engineering hybrid retrieval pipelines pairing dense Vertex AI Gemini vector embeddings with BigQuery "
-            "keyword search for strict citation grounding, chunk boundary optimization, and deterministic output schemas."
+            "Rushikesh engineered a 2-stage hybrid retrieval pipeline at Deloitte for **BidCraft** using BigQuery, dense vector embeddings, and keyword search across 1,500+ historical proposals. "
+            "This reduced the Stage-2 search space by 90%+ and achieved high context precision with claim-level citation grounding."
         )
 
     if any(k in q for k in ["langgraph", "agent", "agents", "multi-agent"]):
         return (
-            "Rushikesh builds autonomous multi-agent topologies primarily using **LangGraph**. In **BidCraft**, he designed an "
-            "agentic DAG pipeline where discrete specialized agents handle document chunking, proposal drafting, compliance validation, "
-            "and presentation rendering with explicit state transitions and human-in-the-loop review checkpoints."
+            "Rushikesh builds autonomous multi-agent DAGs with **LangGraph**:\n\n"
+            "- **BidCraft** (Deloitte): Orchestrated dependency-aware agent workflows for RFP parsing, Q&A synthesis, and PowerPoint generation (25+ slides in under 6 minutes).\n"
+            "- **Autonomous SRE**: Multi-agent system that detects microservice anomalies, isolates root causes via Git blame and AST parsing, and deploys verified code fixes."
         )
 
-    if "deloitte" in q or "current role" in q or "work" in q:
+    if any(k in q for k in ["bidcraft", "rfp"]):
         return (
-            "Rushikesh is currently a **Data Science Analyst at Deloitte** (October 2025 – Present) in India. "
-            "He architects and deploys GenAI workflows, LangGraph multi-agent systems, BigQuery hybrid RAG pipelines, "
-            "and asynchronous FastAPI microservices. Previously, he worked as a Junior Machine Learning Engineer at DigitalMain."
+            "**BidCraft** is an enterprise RFP automation platform Rushikesh architected at Deloitte using LangGraph, Vertex AI (Gemini 2.5 Pro), and BigQuery. "
+            "It features a 2-stage hybrid retrieval pipeline and dependency-aware multi-agent workflows, reducing proposal turnaround time by 80% across 4+ business lines."
         )
 
-    if "bidcraft" in q or "rfp" in q:
+    if any(k in q for k in ["agentops", "monitoring", "latency", "throughput"]):
         return (
-            "**BidCraft** is an internal RFP response automation proof-of-concept that Rushikesh contributed to at Deloitte. "
-            "It uses LangGraph-based multi-agent orchestration to coordinate document chunking, section drafting, and compliance validation, "
-            "generating structured proposal responses and PowerPoint decks."
+            "**AgentOps** is an AI workflow monitoring platform Rushikesh developed at Deloitte. "
+            "He migrated 10+ core microservice APIs from Flask to async FastAPI with Pydantic schemas (increasing throughput by 3.5x) and optimized SQL queries to cut execution time by 30% and p95 latency by 25%."
         )
 
-    if "meeting" in q or "whisper" in q:
+    if any(k in q for k in ["autonomous sre", "sre", "self-healing"]):
         return (
-            "The **AI Meeting Assistant** is an audio-to-action platform Rushikesh engineered. It transcribes audio notes via Whisper, "
-            "extracts structured action items (Owner, Task, Priority, Deadline) via strict Pydantic schemas, and synchronizes with Google Sheets "
-            "with a human-in-the-loop validation gate."
+            "**Autonomous SRE** is a self-healing multi-agent SRE agent for FastAPI microservices. "
+            "It monitors API health, isolates root-cause commits via Git blame and AST parsing, and deploys LLM-generated code fixes for $0.0034/fix with automated canary rollouts."
         )
 
-    if "crypto" in q:
+    if any(k in q for k in ["sqlmind", "text-to-sql", "sql"]):
         return (
-            "The **Crypto Market Monitor** is a real-time event-driven telemetry dashboard built with Python, Streamlit, WebSockets, "
-            "and Redis. It ingests exchange feeds and calculates rolling window percentage deltas with threshold anomaly alerts."
+            "**SQLMind** is an enterprise Text-to-SQL engine Rushikesh built using NetworkX graph-based schema pruning. "
+            "It cuts prompt tokens by >80%, enforces deterministic AST syntax validation, and supports SQLite and DuckDB."
         )
 
-    if "cert" in q or "gcp" in q or "aws" in q:
-        certs = profile_data.get("certifications", [])
-        cert_names = [f"- **{c['name']}** ({c['issuer']})" for c in certs]
+    if any(k in q for k in ["meeting", "whisper", "audio"]):
         return (
-            "Rushikesh holds verified credentials including:\n" + "\n".join(cert_names) +
-            "\n\nHe also achieved **All India Rank 3506** in GATE Data Science & AI (DA) 2024."
+            "The **AI Meeting Assistant** is a voice-to-action platform built with Whisper, Pydantic, and Google Sheets API. "
+            "It transcribes recorded discussions and extracts structured action items with human-in-the-loop review."
         )
 
-    if "gate" in q or "rank" in q:
+    if any(k in q for k in ["deloitte", "current role", "work", "job", "career"]):
         return (
-            "Rushikesh secured **All India Rank 3506 (AIR 3506)** in the competitive **GATE Data Science & Artificial Intelligence (DA) 2024** "
-            "examination, validating his strong mathematical, algorithmic, and machine learning foundations."
+            "Rushikesh is an **Analyst – Generative AI & LLM Engineering at Deloitte** (Oct 2025 – Present). "
+            "He architects stateful GenAI platforms, multi-agent systems with LangGraph, and event-driven microservices on GCP. "
+            "His flagship platforms are **BidCraft** (RFP automation) and **AgentOps** (monitoring & backend optimization)."
         )
 
-    if "education" in q or "bits" in q or "college" in q:
+    if any(k in q for k in ["project", "projects", "built", "portfolio"]):
         return (
-            "Rushikesh is pursuing his **M.Tech in Artificial Intelligence & Machine Learning** from **BITS Pilani** (WILP, expected 2027). "
-            "He holds a **B.Tech in Mechanical Engineering** from VIIT Pune (SPPU) and secured **AIR 3506 in GATE DA 2024**."
+            "Key platforms engineered by Rushikesh:\n\n"
+            "- **BidCraft** (Deloitte): Enterprise RFP automation cutting turnaround by 80% with LangGraph & BigQuery.\n"
+            "- **AgentOps** (Deloitte): AI workflow monitoring & FastAPI migration (3.5x throughput).\n"
+            "- **Autonomous SRE**: Self-healing microservices agent with AST analysis & canary rollouts.\n"
+            "- **SQLMind**: Text-to-SQL engine with graph schema pruning (>80% token reduction).\n"
+            "- **AI Meeting Assistant**: Whisper voice-to-action platform with Pydantic validation."
         )
 
-    if any(k in q for k in ["contact", "email", "hire", "reach", "linkedin"]):
+    if any(k in q for k in ["cert", "certification", "credentials", "gcp"]):
+        return (
+            "Rushikesh holds the **Google Cloud Certified Professional Cloud Database Engineer** credential and secured **AIR 3506 (Score 441) in GATE Data Science & AI 2024**."
+        )
+
+    if any(k in q for k in ["gate", "rank", "score"]):
+        return (
+            "Rushikesh secured **All India Rank 3506 (AIR 3506, Score 441)** in the inaugural **GATE Data Science & Artificial Intelligence (DA) 2024** examination, reflecting strong mathematical and algorithmic foundations."
+        )
+
+    if any(k in q for k in ["education", "bits", "viit", "college", "degree", "mtech", "btech"]):
+        return (
+            "Rushikesh is pursuing his **M.Tech in AI & ML from BITS Pilani** (WILP, CGPA 7.50, expected 2027). "
+            "He holds a **B.Tech in Mechanical Engineering from VIIT Pune** (CGPA 9.64) and secured **AIR 3506 in GATE DA 2024**."
+        )
+
+    if any(k in q for k in ["why hire", "consider", "fit", "strength"]):
+        return (
+            "Rushikesh blends deep production GenAI engineering (LangGraph multi-agent systems, BigQuery hybrid RAG, GCP Cloud Run) with high-performance backend systems (FastAPI, SQL tuning, Docker). "
+            "He has proven enterprise impact at Deloitte (80% turnaround cut, 3.5x throughput) and strong fundamentals (GATE AIR 3506, BITS Pilani M.Tech)."
+        )
+
+    if any(k in q for k in ["contact", "email", "reach", "hire", "linkedin"]):
         c = profile_data.get("contacts", {})
         return (
-            f"You can reach Rushikesh directly via email at [{c.get('email')}](mailto:{c.get('email')}) or connect on LinkedIn at "
-            f"[{c.get('linkedin')}]({c.get('linkedin')}). He is open to exciting product-based and FAANG AI engineering opportunities."
+            f"You can reach Rushikesh at [{c.get('email', 'rushikeshkothawade17@gmail.com')}](mailto:{c.get('email', 'rushikeshkothawade17@gmail.com')}) "
+            f"or on [LinkedIn]({c.get('linkedin', 'https://www.linkedin.com/in/rushikesh-kothawade')}). He is open to product and AI engineering roles."
         )
 
     return (
-        f"Rushikesh Kothawade is an AI Engineer with 2.5+ years of experience specializing in Generative AI, "
-        f"multi-agent architectures (LangGraph), RAG pipelines, and scalable backend infrastructure (FastAPI, GCP, Docker). "
-        f"He is currently at Deloitte and pursuing an M.Tech at BITS Pilani. Feel free to ask about his specific projects "
-        f"(BidCraft, AI Meeting Assistant, Crypto Monitor, Intelligent Ops), technical stack, or certifications!"
+        f"Rushikesh Kothawade is an **Analyst – Generative AI & LLM Engineering at Deloitte** with 2.5+ years of experience. "
+        f"He specializes in LangGraph multi-agent architectures, hybrid RAG pipelines, and high-performance FastAPI backends. "
+        f"Ask about his enterprise platforms (**BidCraft**, **AgentOps**), open-source projects (**Autonomous SRE**, **SQLMind**), or credentials!"
     )
 
 async def generate_chat_response(query: str, history: List[Dict[str, str]], client_ip: str) -> Dict[str, Any]:

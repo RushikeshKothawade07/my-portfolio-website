@@ -92,15 +92,15 @@ function BrandIcon({ id }: { id: string }) {
 
 export function ProfilesDirectory({ profiles }: ProfilesDirectoryProps) {
   return (
-    <section id="footprint" className="py-24 border-t border-[#232723]">
+    <section id="platforms" className="py-24 border-t border-[#232723]">
       <div className="max-w-6xl mx-auto px-6">
         {/* Section Header */}
         <div className="mb-14">
           <div className="font-mono text-sm uppercase tracking-widest text-[#B8F36B] font-bold mb-2">
-            02 / VERIFIED PLATFORMS &amp; DIRECTORY
+            02 / PLATFORMS
           </div>
           <h2 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-[#FFFFFF]">
-            Engineering Footprint
+            Platforms &amp; Profiles
           </h2>
         </div>
 

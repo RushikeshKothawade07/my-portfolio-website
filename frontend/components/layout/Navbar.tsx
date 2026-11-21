@@ -26,12 +26,9 @@ export function Navbar({
 
   const navLinks = [
     { label: "About", href: "/#about" },
-    { label: "Footprint", href: "/#footprint" },
     { label: "Experience", href: "/#experience" },
     { label: "Projects", href: "/#projects" },
-    { label: "Stack", href: "/#skills" },
-    { label: "Certifications", href: "/#certifications" },
-    { label: "Endorsements", href: "/#recommendations" },
+    { label: "Skills", href: "/#skills" },
     { label: "Contact", href: "/#contact" },
   ];
 

@@ -19,6 +19,12 @@ export interface SpotlightProject {
   highlights: string[];
 }
 
+export interface ExperienceProject {
+  title: string;
+  badge?: string;
+  bullets: string[];
+}
+
 export interface Experience {
   id: string;
   company: string;
@@ -29,6 +35,7 @@ export interface Experience {
   description: string;
   technologies: string[];
   keyContributions: string[];
+  projects?: ExperienceProject[];
   spotlightProject?: SpotlightProject;
   logoUrl?: string;
 }
@@ -93,8 +100,8 @@ export interface Achievement {
   title: string;
   rank: string;
   description: string;
-  verificationUrl?: string;
-  imageUrl?: string;
+  verificationUrl?: string | null;
+  imageUrl?: string | null;
 }
 
 export interface CurrentlyExploringItem {

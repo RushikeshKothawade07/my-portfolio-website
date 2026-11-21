@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { ArrowRight, Download, Sparkles } from "lucide-react";
-import { SystemNetworkCanvas } from "./SystemNetworkCanvas";
+import { AIAvatar3D } from "./AIAvatar3D";
 
 interface HeroProps {
   onOpenChatbot?: () => void;
@@ -12,6 +12,7 @@ interface HeroProps {
   location?: string;
   yearsOfExperience?: string;
   focus?: string;
+  avatarUrl?: string;
   resumeUrl?: string;
 }
 
@@ -19,10 +20,11 @@ export function Hero({
   onOpenChatbot,
   title = "Thinking. Building. Delivering.",
   description = "I build production GenAI workflows, multi-agent systems, and scalable backend infrastructure that solve real-world problems.",
-  currentRole = "DELOITTE • HYDERABAD, INDIA",
+  currentRole = "ANALYST – GENAI & LLM ENGINEERING AT DELOITTE",
   location = "Hyderabad, India",
   yearsOfExperience = "2.5+ Years",
   focus = "GenAI / Systems",
+  avatarUrl = "/avatar.png",
   resumeUrl,
 }: HeroProps) {
   // Split title if it contains periods or line breaks for editorial rendering
@@ -130,7 +132,7 @@ export function Hero({
 
           {/* Right Topology Canvas (5 cols) */}
           <div className="lg:col-span-5 relative space-y-3">
-            <SystemNetworkCanvas />
+            <AIAvatar3D name="Rushikesh Kothawade" />
             
             <button
               onClick={onOpenChatbot}

@@ -23,15 +23,7 @@ import { AskRushikeshModal } from "../components/chatbot/AskRushikeshModal";
 export const dynamic = "force-dynamic";
 
 export default function HomePage() {
-  const [profile, setProfile] = useState<Profile>(() => {
-    if (typeof window !== "undefined") {
-      try {
-        const cached = localStorage.getItem("rk_portfolio_profile");
-        if (cached) return JSON.parse(cached);
-      } catch {}
-    }
-    return initialProfile;
-  });
+  const [profile, setProfile] = useState<Profile>(initialProfile);
   const [profileLoaded, setProfileLoaded] = useState(false);
   const [isChatOpen, setIsChatOpen] = useState(false);
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
@@ -67,6 +59,7 @@ export default function HomePage() {
           location={profile.location}
           yearsOfExperience={profile.yearsOfExperience}
           focus={profile.focus}
+          avatarUrl={profile.avatarUrl}
           resumeUrl={
             profileLoaded && profile.contacts?.resumeUrl !== "/resume.pdf"
               ? profile.contacts?.resumeUrl

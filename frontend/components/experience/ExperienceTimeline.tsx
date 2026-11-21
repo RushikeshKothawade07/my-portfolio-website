@@ -47,6 +47,28 @@ function CompanyLogo({ company, logoUrl }: { company: string; logoUrl?: string }
   );
 }
 
+
+const DEFAULT_DELOITTE_PROJECTS = [
+  {
+    title: "BidCraft – Enterprise RFP Automation Platform",
+    badge: "Enterprise Platform • LangGraph",
+    bullets: [
+      "Architected a stateful GenAI platform on GCP using LangGraph and Gemini 2.5 Pro, cutting proposal turnaround time by 80% across 4+ business lines.",
+      "Built a two-stage hybrid retrieval pipeline in BigQuery (embeddings + keyword search) across 1,500+ proposals, cutting search space by 90%+.",
+      "Orchestrated grounded multi-agent workflows generating 25+ slide PowerPoint decks in under 6 minutes.",
+      "Engineered an event-driven Cloud Run and Pub/Sub pipeline with zero idle cost."
+    ]
+  },
+  {
+    title: "AgentOps – AI Workflow Monitoring Platform",
+    badge: "API & Workflows • FastAPI",
+    bullets: [
+      "Optimized SQL queries and API workflows, reducing query execution time by 30% and p95 latency by 25%.",
+      "Migrated 10+ core microservice APIs from Flask to async FastAPI with Pydantic schemas, increasing throughput by 3.5x and reducing p99 latency by 35%."
+    ]
+  }
+];
+
 export function ExperienceTimeline({ experiences, internships }: ExperienceTimelineProps) {
   return (
     <section id="experience" className="py-24 border-t border-[#232723]">
@@ -63,7 +85,15 @@ export function ExperienceTimeline({ experiences, internships }: ExperienceTimel
 
         {/* Editorial Timeline */}
         <div className="relative border-l border-[#2B302B] ml-3 sm:ml-6 pl-6 sm:pl-10 space-y-14">
-          {experiences.map((exp) => (
+          {experiences.map((exp) => {
+            const displayProjects =
+              exp.projects && exp.projects.length > 0
+                ? exp.projects
+                : exp.company.toLowerCase().includes("deloitte")
+                ? DEFAULT_DELOITTE_PROJECTS
+                : undefined;
+
+            return (
             <div key={exp.id} className="relative group">
               {/* Timeline marker */}
               <div className="absolute -left-[31px] sm:-left-[47px] top-1.5 w-3.5 h-3.5 rounded-full bg-[#0C0D0C] border-2 border-[#B8F36B] group-hover:scale-125 transition-transform" />
@@ -101,8 +131,47 @@ export function ExperienceTimeline({ experiences, internships }: ExperienceTimel
                   {exp.description}
                 </p>
 
-                {/* Key Contributions - Clean & Minimal */}
-                {exp.keyContributions && exp.keyContributions.length > 0 && (
+                {/* Key Contributions & Projects UI */}
+                {displayProjects && displayProjects.length > 0 ? (
+                  <div className="space-y-4 pt-1">
+                    <div className="font-mono text-xs uppercase tracking-widest text-[#B8F36B] font-bold">
+                      Key Projects &amp; Platforms Delivered:
+                    </div>
+                    <div className="space-y-4">
+                      {displayProjects.map((proj, pIdx) => (
+                        <div
+                          key={pIdx}
+                          className="p-6 rounded-2xl bg-[#121412] border border-[#262A26] hover:border-[#B8F36B]/50 transition-all space-y-4 shadow-lg shadow-black/25"
+                        >
+                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-[#212421]">
+                            <div className="flex items-center space-x-2.5">
+                              <span className="w-2.5 h-2.5 rounded-full bg-[#B8F36B] shrink-0" />
+                              <h4 className="text-lg sm:text-xl font-extrabold text-[#FFFFFF] tracking-tight">
+                                {proj.title}
+                              </h4>
+                            </div>
+                            {proj.badge && (
+                              <span className="font-mono text-xs text-[#B8F36B] px-3 py-1 rounded-full bg-[#181A18] border border-[#B8F36B]/30 font-bold w-fit shrink-0">
+                                {proj.badge}
+                              </span>
+                            )}
+                          </div>
+                          <ul className="space-y-2.5">
+                            {proj.bullets.map((bullet, bIdx) => (
+                              <li
+                                key={bIdx}
+                                className="flex items-start space-x-3 text-base sm:text-lg text-[#F3F4F6] leading-relaxed"
+                              >
+                                <CheckCircle2 className="w-5 h-5 text-[#B8F36B] shrink-0 mt-1" />
+                                <span>{bullet.replace(/^(BidCraft|AgentOps):\s*/i, "")}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ) : exp.keyContributions && exp.keyContributions.length > 0 ? (
                   <div className="space-y-2 pt-1">
                     <ul className="space-y-2.5">
                       {exp.keyContributions.map((kc, i) => (
@@ -113,7 +182,7 @@ export function ExperienceTimeline({ experiences, internships }: ExperienceTimel
                       ))}
                     </ul>
                   </div>
-                )}
+                ) : null}
 
                 {/* Spotlight Initiative (e.g. BidCraft at Deloitte) */}
                 {exp.spotlightProject && (
@@ -149,7 +218,7 @@ export function ExperienceTimeline({ experiences, internships }: ExperienceTimel
                 </div>
               </div>
             </div>
-          ))}
+          );})}
         </div>
 
         {/* Dedicated Internships Section */}

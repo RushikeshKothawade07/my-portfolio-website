@@ -102,7 +102,7 @@ export function RecommendationsSection({
                       <img
                         src={rec.authorAvatarUrl}
                         alt={rec.authorName}
-                        className="w-13 h-13 rounded-full object-cover border border-[#2B302B] shrink-0"
+                        className="w-12 h-12 rounded-full object-cover border border-[#2B302B] shrink-0 shadow-sm"
                       />
                     ) : (
                       <div className="w-12 h-12 rounded-full bg-[#1A1D1A] border border-[#2B302B] text-[#B8F36B] font-mono font-bold flex items-center justify-center shrink-0 text-sm">

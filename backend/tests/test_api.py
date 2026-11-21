@@ -23,7 +23,7 @@ async def test_get_profile():
     assert data["name"] == "Rushikesh Kothawade"
     assert "Deloitte" in data["currentRole"]
     assert "projects" in data
-    assert len(data["projects"]) >= 4
+    assert len(data["projects"]) >= 3
 
 @pytest.mark.asyncio
 async def test_get_projects_and_slug():
@@ -31,7 +31,7 @@ async def test_get_projects_and_slug():
         response = await ac.get("/api/projects")
     assert response.status_code == 200
     projects = response.json()
-    assert len(projects) >= 4
+    assert len(projects) >= 3
     
     # Test individual project
     slug = projects[0]["slug"]

@@ -14,13 +14,13 @@ import { ChatMessage } from "../../lib/types";
 import { sendChatMessage } from "../../lib/api";
 
 const SUGGESTED_PROMPTS = [
-  "Tell me about Rushikesh.",
-  "What AI projects has he built?",
-  "What is his experience with RAG?",
-  "What technologies does he work with?",
-  "Tell me about his Deloitte experience.",
-  "What certifications does he have?",
-  "Why should we consider him for an AI Engineer role?",
+  "What did Rushikesh build at Deloitte?",
+  "How does BidCraft's multi-agent RAG work?",
+  "Tell me about AgentOps and FastAPI optimization.",
+  "What open-source AI projects has he built?",
+  "What is his core technical stack?",
+  "Education and GATE DA 2024 Rank",
+  "Why consider Rushikesh for an AI Engineer role?",
 ];
 
 interface AskRushikeshModalProps {
@@ -91,9 +91,9 @@ export function AskRushikeshModal({
       id: "welcome",
       role: "assistant",
       content:
-        "Hello! I am Rushikesh Kothawade's AI copilot.\n\nAsk me about his production multi-agent architectures (LangGraph), hybrid RAG pipelines, work at Deloitte, or cloud certifications.",
+        "Hello! I am Rushikesh Kothawade's AI Copilot.\n\nAsk me about his enterprise platforms at Deloitte (**BidCraft**, **AgentOps**), multi-agent architectures (**LangGraph**), hybrid RAG pipelines, or open-source projects (**Autonomous SRE**, **SQLMind**).",
       timestamp: "Just now",
-      provider: "gemini-2.5-flash (Live LLM)",
+      provider: "Gemini 2.5 Flash (Live LLM)",
     },
   ]);
   const [input, setInput] = useState("");
@@ -294,11 +294,19 @@ export function AskRushikeshModal({
             })}
 
             {loading && (
-              <div className="flex items-center space-x-3 p-4 rounded-2xl bg-[#181A18] border border-[#2B302B] w-fit">
-                <Loader2 className="w-5 h-5 text-[#B8F36B] animate-spin" />
-                <span className="text-sm font-mono text-[#E5E7EB]">
-                  Synthesizing verified response...
-                </span>
+              <div className="flex flex-col space-y-2 p-4 rounded-2xl bg-[#181A18] border border-[#2B302B] max-w-[92%] shadow-lg">
+                <div className="flex items-center space-x-2.5">
+                  <span className="relative flex h-2.5 w-2.5">
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#B8F36B] opacity-75"></span>
+                    <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#B8F36B]"></span>
+                  </span>
+                  <span className="text-xs font-mono font-bold text-[#B8F36B] uppercase tracking-wider">
+                    Generating response with Gemini 2.5 Flash...
+                  </span>
+                </div>
+                <p className="text-xs font-mono text-[#9CA3AF] pl-5">
+                  Grounding against Deloitte platforms, LangGraph DAGs, and knowledge base
+                </p>
               </div>
             )}
             <div ref={messagesEndRef} />

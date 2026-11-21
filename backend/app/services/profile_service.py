@@ -149,23 +149,25 @@ async def sync_resume_to_database(db: AsyncSession):
         )
         db.add(certification)
 
-    # 7. Recommendations - ensure seeded if empty
-    rec_check = await db.execute(select(RecommendationModel))
-    if not rec_check.scalars().first():
-        for idx, rec in enumerate(data.get("recommendations", [])):
-            recommendation = RecommendationModel(
-                id=rec.get("id") or f"rec-{idx}",
-                author_name=rec["authorName"],
-                author_title=rec["authorTitle"],
-                author_linkedin=rec.get("authorLinkedin"),
-                author_avatar_url=rec.get("authorAvatarUrl"),
-                connection_degree=rec.get("connectionDegree", "1st"),
-                relationship=rec.get("relationship"),
-                text=rec["text"],
-                type=rec.get("type", "received"),
-                order_index=rec.get("orderIndex", idx)
-            )
-            db.add(recommendation)
+    # 7. Recommendations
+    existing_recs = await db.execute(select(RecommendationModel))
+    for er in existing_recs.scalars().all():
+        await db.delete(er)
+
+    for idx, rec in enumerate(data.get("recommendations", [])):
+        recommendation = RecommendationModel(
+            id=rec.get("id") or f"rec-{idx}",
+            author_name=rec["authorName"],
+            author_title=rec["authorTitle"],
+            author_linkedin=rec.get("authorLinkedin"),
+            author_avatar_url=rec.get("authorAvatarUrl"),
+            connection_degree=rec.get("connectionDegree", "1st"),
+            relationship=rec.get("relationship"),
+            text=rec["text"],
+            type=rec.get("type", "received"),
+            order_index=rec.get("orderIndex", idx)
+        )
+        db.add(recommendation)
 
     await db.commit()
 
@@ -302,7 +304,9 @@ async def get_full_profile_data(db: AsyncSession) -> Dict[str, Any]:
     if experiences_db:
         full_time_list = []
         internship_list = []
+        static_exp_map = {se.get("id"): se for se in static_data.get("experiences", [])}
         for e in experiences_db:
+            matched_static = static_exp_map.get(e.id, {})
             item = {
                 "id": e.id,
                 "company": e.company,
@@ -313,6 +317,7 @@ async def get_full_profile_data(db: AsyncSession) -> Dict[str, Any]:
                 "description": e.description,
                 "technologies": e.technologies or [],
                 "keyContributions": e.key_contributions or [],
+                "projects": matched_static.get("projects"),
                 "spotlightProject": e.spotlight_project,
                 "logoUrl": e.logo_url
             }
