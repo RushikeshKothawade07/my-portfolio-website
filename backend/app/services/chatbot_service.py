@@ -117,13 +117,18 @@ def retrieve_grounded_context(query: str, profile_data: Dict[str, Any]) -> Tuple
     sources.append("Profile Overview")
 
     # Experience match (including Deloitte enterprise platforms, HCL & PaintMinds internships)
-    if any(k in q for k in ["experience", "deloitte", "digitalmain", "hcl", "paintminds", "intern", "internship", "dfm", "cad", "selenium", "seo", "work", "job", "career", "history", "role", "company", "bidcraft", "agentops", "rfp"]):
+    if any(k in q for k in ["experience", "deloitte", "digitalmain", "hcl", "paintminds", "intern", "internship", "dfm", "cad", "bert", "parsing", "symbolic", "selenium", "seo", "work", "job", "career", "history", "role", "company", "bidcraft", "agentops", "rfp"]):
         exp_text = "PROFESSIONAL WORK & ENTERPRISE PLATFORMS:\n"
         for exp in profile_data.get("experiences", []) + profile_data.get("internships", []):
             exp_text += f"- Company: {exp['company']} | Role: {exp['role']} | Period: {exp['period']} | Type: {exp.get('type', 'Full-time')}\n  Description: {exp['description']}\n  Tech: {', '.join(exp.get('technologies', []))}\n"
             if exp.get("keyContributions"):
                 for kc in exp["keyContributions"]:
                     exp_text += f"  * {kc}\n"
+            if exp.get("technicalApproach"):
+                exp_text += f"  * Technical Approach: {' -> '.join(exp['technicalApproach'])}\n"
+            if exp.get("exampleUseCase"):
+                uc = exp["exampleUseCase"]
+                exp_text += f"  * Example Use Case: Input=\"{uc.get('input')}\" -> Symbolic=`{uc.get('symbolic')}` ({uc.get('application')})\n"
             if exp.get("projects"):
                 for p in exp["projects"]:
                     exp_text += f"  * Project: {p.get('title')} [{p.get('badge', '')}]\n"

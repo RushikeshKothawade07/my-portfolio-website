@@ -25,6 +25,18 @@ export interface ExperienceProject {
   bullets: string[];
 }
 
+export interface ExperienceUseCaseExtractionItem {
+  label: string;
+  value: string;
+}
+
+export interface ExperienceExampleUseCase {
+  input: string;
+  extraction: ExperienceUseCaseExtractionItem[];
+  symbolic: string;
+  application: string;
+}
+
 export interface Experience {
   id: string;
   company: string;
@@ -36,6 +48,8 @@ export interface Experience {
   technologies: string[];
   keyContributions: string[];
   projects?: ExperienceProject[];
+  technicalApproach?: string[];
+  exampleUseCase?: ExperienceExampleUseCase;
   spotlightProject?: SpotlightProject;
   logoUrl?: string;
 }

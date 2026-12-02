@@ -280,25 +280,45 @@ export const initialProfile: Profile = {
       "period": "September 2022 – June 2023",
       "location": "India",
       "type": "Internship",
-      "description": "Conducted applied AI/ML research transforming unstructured mechanical engineering specifications into symbolic mathematical representations for automated CAD validation and Design for Manufacturability (DFM).",
+      "description": "Conducted applied AI/ML research automating engineering rule extraction from mechanical design documentation into symbolic mathematical representations for CAD-based Design for Manufacturability (DFM) validation.",
       "technologies": [
         "Python",
+        "BERT",
+        "Token Classification",
         "NLP",
-        "Transformers",
-        "Syntactic Parsing",
-        "Parse Trees",
-        "Symbolic Extraction",
+        "Constituency & Dependency Parsing",
+        "Symbolic Rule Construction",
         "DFM",
         "CAD Validation"
       ],
       "keyContributions": [
-        "Conducted applied AI/ML research within a 10-member team, focusing on automated engineering rule extraction for Design for Manufacturability (DFM).",
-        "Investigated NLP techniques, syntactic parsing, and parse tree-based approaches to interpret unstructured mechanical engineering specifications.",
-        "Prepared domain-specific supervised datasets mapping natural language engineering rules to their corresponding symbolic mathematical representations.",
-        "Explored transformer-based language models to extract engineering entities, dimensional attributes, mathematical operators, and numerical constraints.",
-        "Developed a proof-of-concept for transforming complex engineering statements into machine-interpretable mathematical expressions.",
-        "Contributed to an automated CAD-based design validation initiative aimed at identifying engineering constraint violations before manufacturing, reducing potential rework, material wastage, and production costs."
+        "Conducted applied AI/ML research within a 10-member team, focusing on automated engineering rule extraction from mechanical design documentation for Design for Manufacturability (DFM).",
+        "Prepared domain-specific supervised datasets mapping natural language engineering specifications to structured symbolic mathematical representations.",
+        "Explored BERT-based token classification to identify engineering entities, dimensional attributes, mathematical operators, numerical values, and measurement units.",
+        "Investigated syntactic parsing, constituency parsing, and dependency trees to understand grammatical relationships and handle complex engineering constraints.",
+        "Developed a proof-of-concept combining NLP-based information extraction and symbolic rule construction to transform unstructured textual specifications into machine-interpretable mathematical expressions.",
+        "Contributed to a CAD-based manufacturability validation initiative aimed at detecting design violations before manufacturing, minimizing material wastage, engineering rework, and associated production costs."
       ],
+      "technicalApproach": [
+        "PDF Extraction",
+        "Dataset Preparation",
+        "BERT-based Token Classification",
+        "Parse Tree Analysis",
+        "Symbolic Rule Construction",
+        "CAD Constraint Validation"
+      ],
+      "exampleUseCase": {
+        "input": "The width of the rib must not exceed 10 mm.",
+        "extraction": [
+          { "label": "Entity", "value": "Rib" },
+          { "label": "Attribute", "value": "Width" },
+          { "label": "Operator", "value": "Must not exceed (≤)" },
+          { "label": "Value", "value": "10" },
+          { "label": "Unit", "value": "mm" }
+        ],
+        "symbolic": "rib.width ≤ 10 mm",
+        "application": "The extracted constraint can be consumed by a CAD-based validation engine to automatically flag designs where the rib width exceeds 10 mm, enabling engineers to rectify violations before manufacturing."
+      },
       "logoUrl": "/logos/hcltech.png"
     }
   ],

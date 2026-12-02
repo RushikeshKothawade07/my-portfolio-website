@@ -377,6 +377,8 @@ async def get_full_profile_data(db: AsyncSession) -> Dict[str, Any]:
                 "technologies": e.technologies or [],
                 "keyContributions": e.key_contributions or [],
                 "projects": matched_static.get("projects"),
+                "technicalApproach": matched_static.get("technicalApproach"),
+                "exampleUseCase": matched_static.get("exampleUseCase"),
                 "spotlightProject": e.spotlight_project,
                 "logoUrl": e.logo_url
             }

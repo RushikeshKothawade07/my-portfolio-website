@@ -30,6 +30,8 @@ class ExperienceSchema(BaseModel):
     description: str
     technologies: List[str]
     keyContributions: List[str] = Field(default_factory=list)
+    technicalApproach: Optional[List[str]] = None
+    exampleUseCase: Optional[Dict[str, Any]] = None
     spotlightProject: Optional[SpotlightProject] = None
     logoUrl: Optional[str] = None
 

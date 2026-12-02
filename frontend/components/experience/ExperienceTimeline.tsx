@@ -318,6 +318,83 @@ export function ExperienceTimeline({ experiences, internships }: ExperienceTimel
                       </ul>
                     )}
 
+                    {/* Technical Approach Pipeline */}
+                    {intern.technicalApproach && intern.technicalApproach.length > 0 && (
+                      <div className="p-4 sm:p-5 rounded-xl bg-[#101110] border border-[#262A26] space-y-3">
+                        <div className="font-mono text-xs uppercase tracking-widest text-[#B8F36B] font-bold">
+                          Technical Approach Pipeline
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          {intern.technicalApproach.map((step, sIdx) => (
+                            <div key={step} className="flex items-center gap-2">
+                              <span className="px-3 py-1.5 rounded-lg bg-[#161816] border border-[#2B302B] text-xs sm:text-sm font-mono text-[#F3F4F6]">
+                                {step}
+                              </span>
+                              {sIdx < intern.technicalApproach!.length - 1 && (
+                                <span className="text-[#B8F36B] font-mono font-bold text-sm" aria-hidden="true">
+                                  &rarr;
+                                </span>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Example Use Case Showcase */}
+                    {intern.exampleUseCase && (
+                      <div className="p-4 sm:p-5 rounded-xl bg-[#101110] border border-[#262A26] space-y-4">
+                        <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[#212421]">
+                          <div className="font-mono text-xs uppercase tracking-widest text-[#B8F36B] font-bold flex items-center space-x-2">
+                            <Sparkles className="w-3.5 h-3.5" />
+                            <span>Example Use Case</span>
+                          </div>
+                          <span className="font-mono text-xs sm:text-sm font-bold text-[#B8F36B] px-3 py-1 rounded-md bg-[#182014] border border-[#B8F36B]/40">
+                            {intern.exampleUseCase.symbolic}
+                          </span>
+                        </div>
+
+                        <div className="space-y-1">
+                          <div className="font-mono text-[11px] uppercase tracking-wider text-[#9CA3AF]">
+                            Input Specification
+                          </div>
+                          <p className="text-sm sm:text-base italic text-[#FFFFFF] bg-[#141614] border border-[#232723] rounded-lg px-3.5 py-2.5">
+                            &ldquo;{intern.exampleUseCase.input}&rdquo;
+                          </p>
+                        </div>
+
+                        <div className="space-y-2">
+                          <div className="font-mono text-[11px] uppercase tracking-wider text-[#9CA3AF]">
+                            NLP-Based Information Extraction
+                          </div>
+                          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
+                            {intern.exampleUseCase.extraction.map((item) => (
+                              <div
+                                key={item.label}
+                                className="p-2.5 rounded-lg bg-[#141614] border border-[#232723] space-y-0.5"
+                              >
+                                <div className="font-mono text-[10px] uppercase tracking-wider text-[#9CA3AF]">
+                                  {item.label}
+                                </div>
+                                <div className="font-mono text-xs sm:text-sm font-bold text-[#F3F4F6]">
+                                  {item.value}
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+
+                        <div className="space-y-1 pt-1">
+                          <div className="font-mono text-[11px] uppercase tracking-wider text-[#9CA3AF]">
+                            Downstream Application
+                          </div>
+                          <p className="text-sm text-[#D1D5DB] leading-relaxed">
+                            {intern.exampleUseCase.application}
+                          </p>
+                        </div>
+                      </div>
+                    )}
+
                     {intern.technologies && intern.technologies.length > 0 && (
                       <div className="flex flex-wrap gap-2 pt-3 border-t border-[#262A26]">
                         {intern.technologies.map((t) => (
