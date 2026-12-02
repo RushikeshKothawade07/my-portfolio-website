@@ -1,6 +1,7 @@
 import json
+import re
 from pathlib import Path
-from typing import Dict, Any, List, Optional
+from typing import Dict, Any, List, Optional, Tuple
 from sqlalchemy.future import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -10,6 +11,43 @@ from app.models.db_models import (
 )
 
 JSON_PATH = Path(__file__).parent.parent / "knowledge_base" / "profile.json"
+
+_MONTH_MAP = {
+    "jan": 1, "january": 1,
+    "feb": 2, "february": 2,
+    "mar": 3, "march": 3,
+    "apr": 4, "april": 4,
+    "may": 5,
+    "jun": 6, "june": 6,
+    "jul": 7, "july": 7,
+    "aug": 8, "august": 8,
+    "sep": 9, "sept": 9, "september": 9,
+    "oct": 10, "october": 10,
+    "nov": 11, "november": 11,
+    "dec": 12, "december": 12,
+}
+
+def _parse_period_date_token(token: str) -> int:
+    lower = token.lower()
+    if re.search(r"present|current|now|ongoing", lower):
+        return 999912
+    match = re.search(
+        r"(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)?\s*(\d{4})",
+        lower,
+    )
+    if not match:
+        return 0
+    year = int(match.group(2))
+    month = _MONTH_MAP.get(match.group(1) or "", 12)
+    return year * 100 + month
+
+def _experience_sort_key(period: Optional[str]) -> Tuple[int, int]:
+    if not period:
+        return (0, 0)
+    parts = re.split(r"\s*[–—-]\s*", period)
+    start = _parse_period_date_token(parts[0])
+    end = _parse_period_date_token(parts[1]) if len(parts) > 1 else start
+    return (end, start)
 
 def load_static_profile_json() -> Dict[str, Any]:
     with open(JSON_PATH, "r", encoding="utf-8") as f:
@@ -346,8 +384,21 @@ async def get_full_profile_data(db: AsyncSession) -> Dict[str, Any]:
                 internship_list.append(item)
             else:
                 full_time_list.append(item)
+        full_time_list.sort(key=lambda x: _experience_sort_key(x.get("period")), reverse=True)
+        internship_list.sort(key=lambda x: _experience_sort_key(x.get("period")), reverse=True)
         static_data["experiences"] = full_time_list
         static_data["internships"] = internship_list
+    else:
+        static_data["experiences"] = sorted(
+            static_data.get("experiences", []),
+            key=lambda x: _experience_sort_key(x.get("period")),
+            reverse=True,
+        )
+        static_data["internships"] = sorted(
+            static_data.get("internships", []),
+            key=lambda x: _experience_sort_key(x.get("period")),
+            reverse=True,
+        )
 
     if education_db:
         static_data["education"] = [

@@ -116,8 +116,8 @@ def retrieve_grounded_context(query: str, profile_data: Dict[str, Any]) -> Tuple
     )
     sources.append("Profile Overview")
 
-    # Experience match (including Deloitte enterprise platforms & HCL internship)
-    if any(k in q for k in ["experience", "deloitte", "digitalmain", "hcl", "intern", "internship", "dfm", "cad", "work", "job", "career", "history", "role", "company", "bidcraft", "agentops", "rfp"]):
+    # Experience match (including Deloitte enterprise platforms, HCL & PaintMinds internships)
+    if any(k in q for k in ["experience", "deloitte", "digitalmain", "hcl", "paintminds", "intern", "internship", "dfm", "cad", "selenium", "seo", "work", "job", "career", "history", "role", "company", "bidcraft", "agentops", "rfp"]):
         exp_text = "PROFESSIONAL WORK & ENTERPRISE PLATFORMS:\n"
         for exp in profile_data.get("experiences", []) + profile_data.get("internships", []):
             exp_text += f"- Company: {exp['company']} | Role: {exp['role']} | Period: {exp['period']} | Type: {exp.get('type', 'Full-time')}\n  Description: {exp['description']}\n  Tech: {', '.join(exp.get('technologies', []))}\n"

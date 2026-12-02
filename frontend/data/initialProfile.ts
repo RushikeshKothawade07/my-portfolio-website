@@ -247,6 +247,33 @@ export const initialProfile: Profile = {
   ],
   "internships": [
     {
+      "id": "paintminds-consulting-intern",
+      "company": "PaintMinds Consulting",
+      "role": "Technology Consultant Intern",
+      "period": "Jan 2024 – May 2024",
+      "location": "India",
+      "type": "Internship",
+      "description": "Delivered end-to-end QA automation, technical SEO optimization, and full-stack web engineering initiatives to improve testing reliability, organic traffic, and lead conversion.",
+      "technologies": [
+        "Python",
+        "Selenium",
+        "SMTP",
+        "GA4",
+        "SEMrush",
+        "GSC",
+        "HTML",
+        "CSS",
+        "JavaScript",
+        "PHP"
+      ],
+      "keyContributions": [
+        "Spearheaded an automation testing project using Selenium, Python, and SMTP, reducing manual testing effort by 90% and improving testing efficiency and reliability.",
+        "Utilized advanced SEO techniques and backlinking strategies, leveraging data insights from GA4, SEMrush & GSC increasing website traffic by 15% and boosting lead conversions.",
+        "Maintained and expanded web pages, integrating CTAs and forms with HTML, CSS, JS, PHP to enhance user engagement by 18%."
+      ],
+      "logoUrl": "/logos/paintminds.png"
+    },
+    {
       "id": "hcl-technologies-intern",
       "company": "HCL Technologies",
       "role": "Research Intern – AI/ML",
