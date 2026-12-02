@@ -87,12 +87,13 @@ async def sync_resume_to_database(db: AsyncSession):
             )
             db.add(skill)
 
-    # 4. Sync Experiences
+    # 4. Sync Experiences & Internships
     existing_exps = (await db.execute(select(ExperienceModel))).scalars().all()
     for ee in existing_exps:
         await db.delete(ee)
 
-    for idx, exp in enumerate(data.get("experiences", [])):
+    experiences_list = data.get("experiences", [])
+    for idx, exp in enumerate(experiences_list):
         experience = ExperienceModel(
             id=exp["id"],
             company=exp["company"],
@@ -108,6 +109,23 @@ async def sync_resume_to_database(db: AsyncSession):
             order_index=idx
         )
         db.add(experience)
+
+    for idx, intern in enumerate(data.get("internships", [])):
+        internship = ExperienceModel(
+            id=intern["id"],
+            company=intern["company"],
+            role=intern["role"],
+            period=intern["period"],
+            location=intern.get("location", "India"),
+            type=intern.get("type", "Internship"),
+            description=intern["description"],
+            technologies=intern.get("technologies", []),
+            key_contributions=intern.get("keyContributions", []),
+            spotlight_project=intern.get("spotlightProject"),
+            logo_url=intern.get("logoUrl"),
+            order_index=len(experiences_list) + idx
+        )
+        db.add(internship)
 
     # 5. Sync Education
     existing_edus = (await db.execute(select(EducationModel))).scalars().all()
@@ -304,7 +322,10 @@ async def get_full_profile_data(db: AsyncSession) -> Dict[str, Any]:
     if experiences_db:
         full_time_list = []
         internship_list = []
-        static_exp_map = {se.get("id"): se for se in static_data.get("experiences", [])}
+        static_exp_map = {
+            se.get("id"): se
+            for se in (static_data.get("experiences", []) + static_data.get("internships", []))
+        }
         for e in experiences_db:
             matched_static = static_exp_map.get(e.id, {})
             item = {
@@ -325,10 +346,8 @@ async def get_full_profile_data(db: AsyncSession) -> Dict[str, Any]:
                 internship_list.append(item)
             else:
                 full_time_list.append(item)
-        if full_time_list:
-            static_data["experiences"] = full_time_list
-        if internship_list:
-            static_data["internships"] = internship_list
+        static_data["experiences"] = full_time_list
+        static_data["internships"] = internship_list
 
     if education_db:
         static_data["education"] = [

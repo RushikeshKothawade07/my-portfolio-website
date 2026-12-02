@@ -11,8 +11,8 @@ interface ExperienceTimelineProps {
 function CompanyLogo({ company, logoUrl }: { company: string; logoUrl?: string }) {
   if (logoUrl) {
     return (
-      <div className="min-w-[115px] sm:min-w-[130px] h-10 px-2.5 rounded-xl bg-[#141614] border border-[#2B302B] flex items-center justify-center shrink-0 overflow-hidden shadow-inner group-hover:border-[#B8F36B]/60 transition-colors">
-        <img src={logoUrl} alt={company} className="max-h-7 max-w-full object-contain" />
+      <div className="w-12 h-12 rounded-xl bg-[#141614] border border-[#2B302B] flex items-center justify-center shrink-0 overflow-hidden shadow-md group-hover:border-[#B8F36B]/60 transition-colors">
+        <img src={logoUrl} alt={company} className="w-full h-full object-cover" />
       </div>
     );
   }
@@ -231,38 +231,38 @@ export function ExperienceTimeline({ experiences, internships }: ExperienceTimel
               <div className="h-[1px] flex-1 bg-[#232723]" />
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className={internships.length === 1 ? "grid grid-cols-1 gap-6" : "grid grid-cols-1 md:grid-cols-2 gap-6"}>
               {internships.map((intern) => (
                 <div
                   key={intern.id}
-                  className="p-7 rounded-2xl bg-[#141614] border border-[#262A26] hover:border-[#B8F36B]/40 transition-all space-y-4 shadow-lg shadow-black/30"
+                  className="group p-7 rounded-2xl bg-[#141614] border border-[#262A26] hover:border-[#B8F36B]/40 transition-all space-y-5 shadow-lg shadow-black/30"
                 >
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex items-center space-x-3">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="flex items-center space-x-3.5">
                       <CompanyLogo company={intern.company} logoUrl={intern.logoUrl} />
                       <div>
-                        <h4 className="text-xl font-bold text-[#FFFFFF]">
+                        <h4 className="text-xl sm:text-2xl font-extrabold text-[#FFFFFF]">
                           {intern.role}
                         </h4>
-                        <div className="text-base font-mono text-[#B8F36B] font-semibold mt-0.5">
+                        <div className="text-base font-mono text-[#B8F36B] font-bold mt-0.5">
                           {intern.company}
                         </div>
                       </div>
                     </div>
-                    <span className="text-xs font-mono px-3 py-1 rounded-full bg-[#181A18] text-[#D1D5DB] border border-[#262A26] shrink-0">
+                    <span className="text-xs font-mono px-3 py-1 rounded-full bg-[#181A18] text-[#D1D5DB] border border-[#262A26] shrink-0 w-fit">
                       {intern.period}
                     </span>
                   </div>
 
-                  <p className="text-base text-[#E5E7EB] leading-relaxed">
+                  <p className="text-base sm:text-lg text-[#E5E7EB] leading-relaxed">
                     {intern.description}
                   </p>
 
                   {intern.keyContributions && intern.keyContributions.length > 0 && (
-                    <ul className="space-y-1.5 pt-1">
-                      {intern.keyContributions.slice(0, 2).map((kc, i) => (
-                        <li key={i} className="text-sm font-mono text-[#D1D5DB] flex items-start space-x-2">
-                          <span className="text-[#B8F36B]">›</span>
+                    <ul className="space-y-2.5 pt-1">
+                      {intern.keyContributions.map((kc, i) => (
+                        <li key={i} className="flex items-start space-x-3 text-sm sm:text-base text-[#F3F4F6] leading-relaxed">
+                          <CheckCircle2 className="w-4 h-4 sm:w-5 sm:h-5 text-[#B8F36B] shrink-0 mt-1" />
                           <span>{kc.replace(/^(BidCraft|AgentOps):\s*/i, "")}</span>
                         </li>
                       ))}
@@ -270,11 +270,11 @@ export function ExperienceTimeline({ experiences, internships }: ExperienceTimel
                   )}
 
                   {intern.technologies && intern.technologies.length > 0 && (
-                    <div className="flex flex-wrap gap-2 pt-2 border-t border-[#262A26]">
+                    <div className="flex flex-wrap gap-2 pt-3 border-t border-[#262A26]">
                       {intern.technologies.map((t) => (
                         <span
                           key={t}
-                          className="px-2.5 py-1 rounded bg-[#181A18] text-xs font-mono text-[#9CA3AF] border border-[#222622]"
+                          className="px-3 py-1 rounded-md bg-[#161816] border border-[#2B302B] text-xs font-mono text-[#F3F4F6]"
                         >
                           {t}
                         </span>

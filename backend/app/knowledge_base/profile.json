@@ -1,7 +1,7 @@
 {
   "name": "Rushikesh Kothawade",
   "headline": "AI Engineer",
-  "currentRole": "Analyst – GenAI & LLM Engineering at Deloitte",
+  "currentRole": "Analyst \u2013 GenAI & LLM Engineering at Deloitte",
   "location": "Hyderabad, India",
   "statusIndicator": "Online",
   "yearsOfExperience": "2.5+",
@@ -21,7 +21,7 @@
       "id": "gym",
       "title": "Gym & Strength Conditioning",
       "category": "Physical Discipline",
-      "routine": "4–5 Days / Week • Hypertrophy & Compound Lifts",
+      "routine": "4\u20135 Days / Week \u2022 Hypertrophy & Compound Lifts",
       "description": "Structured progressive overload training centered on foundational compound movements (deadlifts, squats, overhead presses, and weighted pull-ups). Rigorous physical training provides the metabolic foundation and cognitive stamina necessary for 10-hour deep architectural engineering sessions.",
       "mindset": "Progressive overload mirrors system design: continuous incremental stress, measurable benchmarks, deliberate recovery, and no cutting corners."
     },
@@ -29,7 +29,7 @@
       "id": "swimming",
       "title": "Swimming & Aerobic Stamina",
       "category": "Active Recovery & Endurance",
-      "routine": "Freestyle Laps • Cardiovascular Conditioning",
+      "routine": "Freestyle Laps \u2022 Cardiovascular Conditioning",
       "description": "Swimming delivers non-impact cardiovascular endurance, breath regulation, and full-body aerobic conditioning. Gliding through water provides an unmatched environment for mental decompression and solving complex algorithmic challenges away from screens.",
       "mindset": "Pacing, breath control, and eliminating drag to achieve maximum forward momentum with minimal wasted energy."
     },
@@ -166,8 +166,8 @@
     {
       "id": "deloitte",
       "company": "Deloitte",
-      "role": "Analyst – Generative AI & LLM Engineering | Technology & Transformation, AI & Data",
-      "period": "Oct 2025 – Present",
+      "role": "Analyst \u2013 Generative AI & LLM Engineering | Technology & Transformation, AI & Data",
+      "period": "Oct 2025 \u2013 Present",
       "location": "Hyderabad, India",
       "type": "Full-time",
       "description": "Architecting and rolling out enterprise-scale stateful GenAI platforms, multi-agent workflows, and event-driven microservices on Google Cloud Platform (GCP).",
@@ -196,8 +196,8 @@
       ],
       "projects": [
         {
-          "title": "BidCraft – Enterprise RFP Automation Platform",
-          "badge": "Enterprise Platform • LangGraph",
+          "title": "BidCraft \u2013 Enterprise RFP Automation Platform",
+          "badge": "Enterprise Platform \u2022 LangGraph",
           "bullets": [
             "Architected a stateful GenAI platform on GCP using LangGraph and Gemini 2.5 Pro, cutting proposal turnaround time by 80% across 4+ business lines.",
             "Built a two-stage hybrid retrieval pipeline in BigQuery (embeddings + keyword search) across 1,500+ proposals, cutting search space by 90%+.",
@@ -206,8 +206,8 @@
           ]
         },
         {
-          "title": "AgentOps – AI Workflow Monitoring Platform",
-          "badge": "API & Workflows • FastAPI",
+          "title": "AgentOps \u2013 AI Workflow Monitoring Platform",
+          "badge": "API & Workflows \u2022 FastAPI",
           "bullets": [
             "Optimized SQL queries and API workflows, reducing query execution time by 30% and p95 latency by 25%.",
             "Migrated 10+ core microservice APIs from Flask to async FastAPI with Pydantic schemas, increasing throughput by 3.5x and reducing p99 latency by 35%."
@@ -219,7 +219,7 @@
       "id": "digitalmain",
       "company": "DigitalMain Pvt. Ltd.",
       "role": "Machine Learning Engineer",
-      "period": "Jun 2024 – Oct 2025",
+      "period": "Jun 2024 \u2013 Oct 2025",
       "location": "Pune, India",
       "type": "Full-time",
       "description": "Engineered multimodal document ingestion pipelines, stateful research agent workflows, and scalable speech inference microservices.",
@@ -243,12 +243,41 @@
       ]
     }
   ],
-  "internships": [],
+  "internships": [
+    {
+      "id": "hcl-technologies-intern",
+      "company": "HCL Technologies",
+      "role": "Research Intern – AI/ML",
+      "period": "September 2022 – June 2023",
+      "location": "India",
+      "type": "Internship",
+      "description": "Conducted applied AI/ML research transforming unstructured mechanical engineering specifications into symbolic mathematical representations for automated CAD validation and Design for Manufacturability (DFM).",
+      "technologies": [
+        "Python",
+        "NLP",
+        "Transformers",
+        "Syntactic Parsing",
+        "Parse Trees",
+        "Symbolic Extraction",
+        "DFM",
+        "CAD Validation"
+      ],
+      "keyContributions": [
+        "Conducted applied AI/ML research within a 10-member team, focusing on automated engineering rule extraction for Design for Manufacturability (DFM).",
+        "Investigated NLP techniques, syntactic parsing, and parse tree-based approaches to interpret unstructured mechanical engineering specifications.",
+        "Prepared domain-specific supervised datasets mapping natural language engineering rules to their corresponding symbolic mathematical representations.",
+        "Explored transformer-based language models to extract engineering entities, dimensional attributes, mathematical operators, and numerical constraints.",
+        "Developed a proof-of-concept for transforming complex engineering statements into machine-interpretable mathematical expressions.",
+        "Contributed to an automated CAD-based design validation initiative aimed at identifying engineering constraint violations before manufacturing, reducing potential rework, material wastage, and production costs."
+      ],
+      "logoUrl": "/logos/hcltech.png"
+    }
+  ],
   "projects": [
     {
       "id": "autonomous-sre",
       "slug": "autonomous-sre",
-      "title": "Autonomous SRE – Self-Healing and RCA Agent",
+      "title": "Autonomous SRE \u2013 Self-Healing and RCA Agent",
       "tagline": "Autonomous SRE agent for FastAPI microservices that monitors API health, identifies root-cause commits via Git blame, and deploys targeted LLM-generated code fixes.",
       "category": "Autonomous Agents & SRE",
       "featured": true,
@@ -285,7 +314,7 @@
     {
       "id": "sqlmind-text-to-sql",
       "slug": "sqlmind-text-to-sql",
-      "title": "SQLMind – AI Text-to-SQL Engine",
+      "title": "SQLMind \u2013 AI Text-to-SQL Engine",
       "tagline": "Enterprise LLM Text-to-SQL engine with graph-based schema discovery, parallel candidate generation, and sandboxed database guardrails.",
       "category": "Data Systems & GenAI",
       "featured": true,
@@ -319,6 +348,45 @@
         "Pluggable upload support for custom SQLite and high-speed DuckDB analytics",
         "Query AST validation with bounded self-repair and strict read-only guardrails"
       ]
+    },
+    {
+      "id": "movie-recommendation-system",
+      "slug": "movie-recommendation-system",
+      "title": "BollyWise \u2013 Two-Stage Movie Recommendation Engine",
+      "tagline": "Industrial two-stage recommendation engine combining 32-D latent factor SVD retrieval, real-time closed-form Ridge projection, and Obsidian dark cinema UI.",
+      "category": "Recommender Systems & ML",
+      "featured": true,
+      "problem": "Cold-start latency and catastrophic accuracy degradation when recommending items from a catalog of 1,680+ movies with real-time feedback loops without retraining heavyweight neural networks.",
+      "architecture": "3-stage production recommender pipeline: (1) Candidate Generation: Fast Vector ANN scanning catalog to retrieve top-150 candidates in 1.4ms over 32-D latent space; (2) Contextual Heavy Ranker: SVD Ridge regression, collaborative affinity, genre alignment, director/cast synergy, and Bayesian priors in 1.6ms; (3) Re-Ranking & Diversity: Deduplication, 15% Thompson Sampling exploration, and MMR diversity (lambda=0.70); (4) Online Projection: Solves closed-form Ridge regression in 0.18ms for instant personalization upon user rating.",
+      "technologies": [
+        "Python",
+        "FastAPI",
+        "React",
+        "SVD",
+        "Ridge Regression",
+        "Vector ANN",
+        "Tailwind CSS",
+        "TMDb API"
+      ],
+      "challenges": [
+        "Achieving sub-5ms P99 latency while scoring multi-factor collaborative and content-based affinities across 1,682 titles.",
+        "Projecting dynamic user taste vectors in real-time without expensive offline batch matrix factorizations.",
+        "Balancing high relevance (NDCG@10 0.892) with catalog exploration and intra-list diversity (0.760)."
+      ],
+      "decisions": [
+        "Decoupled candidate generation (150 items in 1.4ms) from heavy multi-factor ranking, bringing end-to-end P99 latency down to 3.0ms.",
+        "Formulated online user projection as closed-form Ridge regression, solving in 0.18ms for instant feedback updates.",
+        "Integrated Thompson Sampling with Maximal Marginal Relevance (MMR, lambda=0.70) to prevent filter bubbles and ensure 78.4% catalog coverage."
+      ],
+      "highlights": [
+        "Two-stage pipeline: 32-D Vector ANN candidate retrieval + SVD Ridge heavy ranker",
+        "Sub-3.0ms P99 end-to-end latency and <0.5ms Tier-1 LRU cache hit latency",
+        "Real-time closed-form user profile projection (0.18ms) on every rating update",
+        "0.892 NDCG@10, 0.841 Recall@10, and 78.4% catalog coverage across 1,682 movies"
+      ],
+      "liveUrl": "https://movie-recommendation-system-sooty-kappa.vercel.app/",
+      "githubUrl": "https://github.com/RushikeshKothawade07/movie-recommendation-system",
+      "imageUrl": "/projects/movie-recommendation-system.png"
     },
     {
       "id": "ai-meeting-assistant",
@@ -361,7 +429,7 @@
     {
       "id": "dog-vision",
       "slug": "dog-vision",
-      "title": "Dog Vision – Deep Learning Breed Identification",
+      "title": "Dog Vision \u2013 Deep Learning Breed Identification",
       "tagline": "Deep learning computer vision application that identifies 120+ dog breeds from uploaded images with probabilistic confidence scores.",
       "category": "Computer Vision & Deep Learning",
       "featured": true,
@@ -438,7 +506,7 @@
     {
       "id": "snake-game-hand-control",
       "slug": "snake-game-hand-control",
-      "title": "Snake Game Hand Control – Vision AI",
+      "title": "Snake Game Hand Control \u2013 Vision AI",
       "tagline": "Real-time computer vision interactive game that tracks hand landmarks via webcam using OpenCV and CVZone with zero latency.",
       "category": "Computer Vision & HCI",
       "featured": true,
@@ -523,9 +591,9 @@
     {
       "id": "edu-0",
       "institution": "Birla Institute of Technology and Science, Pilani",
-      "program": "Hyderabad, India • Work Integrated Learning",
+      "program": "Hyderabad, India \u2022 Work Integrated Learning",
       "degree": "M.Tech in Artificial Intelligence and Machine Learning",
-      "period": "Jan 2026 – Dec 2027 (Expected)",
+      "period": "Jan 2026 \u2013 Dec 2027 (Expected)",
       "status": "Pursuing",
       "cgpa": "CGPA: 7.50/10.00",
       "details": "Rigorous academic curriculum covering advanced deep learning, mathematical foundations of machine learning, reinforcement learning, and distributed AI computing.",
@@ -534,9 +602,9 @@
     {
       "id": "edu-1",
       "institution": "Vishwakarma Institute of Information Technology",
-      "program": "Pune, India • Savitribai Phule Pune University",
+      "program": "Pune, India \u2022 Savitribai Phule Pune University",
       "degree": "B.Tech in Mechanical Engineering",
-      "period": "Dec 2021 – May 2024",
+      "period": "Dec 2021 \u2013 May 2024",
       "status": "Completed",
       "cgpa": "CGPA: 9.64/10.00",
       "details": "Strong grounding in computational methods, numerical modeling, mathematical optimization, and engineering problem-solving fundamentals.",
@@ -547,7 +615,7 @@
       "institution": "Government Polytechnic, Aurangabad",
       "program": "Aurangabad, Maharashtra, India",
       "degree": "Diploma in Mechanical Engineering",
-      "period": "Aug 2018 – May 2021",
+      "period": "Aug 2018 \u2013 May 2021",
       "status": "Completed",
       "cgpa": "Grade: 94.29%",
       "details": "Completed three-year technical diploma in Mechanical Engineering with first-class distinction and academic excellence (94.29%).",
@@ -570,7 +638,7 @@
   ],
   "achievements": [
     {
-      "title": "GATE 2024 – Data Science & Artificial Intelligence",
+      "title": "GATE 2024 \u2013 Data Science & Artificial Intelligence",
       "rank": "AIR: 3506 | Score: 441",
       "description": "National competitive examination testing mathematical foundations, probability & statistics, linear algebra, data structures, algorithms, machine learning, and AI fundamentals.",
       "imageUrl": "/certificates/gate-scorecard.png"
@@ -635,7 +703,7 @@
   "faq": [
     {
       "question": "Tell me about Rushikesh.",
-      "answer": "Rushikesh Kothawade is an AI Engineer based in Hyderabad, India with 2.5+ years of experience engineering production GenAI applications, multi-agent systems, and scalable backend infrastructure. He currently serves as an Analyst – Generative AI & LLM Engineering at Deloitte (Technology & Transformation, AI & Data), architecting enterprise GenAI platforms like BidCraft and AgentOps on GCP. He previously worked as a Machine Learning Engineer at DigitalMain and is pursuing an M.Tech in AI & ML from BITS Pilani (CGPA 7.50)."
+      "answer": "Rushikesh Kothawade is an AI Engineer based in Hyderabad, India with 2.5+ years of experience engineering production GenAI applications, multi-agent systems, and scalable backend infrastructure. He currently serves as an Analyst \u2013 Generative AI & LLM Engineering at Deloitte (Technology & Transformation, AI & Data), architecting enterprise GenAI platforms like BidCraft and AgentOps on GCP. He previously worked as a Machine Learning Engineer at DigitalMain and is pursuing an M.Tech in AI & ML from BITS Pilani (CGPA 7.50)."
     },
     {
       "question": "What are his key enterprise projects at Deloitte?",

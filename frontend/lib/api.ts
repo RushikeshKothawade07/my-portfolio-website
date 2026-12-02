@@ -230,6 +230,23 @@ export async function adminUpdateProject(projectId: string, updateData: Partial<
   return res.json();
 }
 
+export async function adminReorderProjects(projectIds: string[], key: string) {
+  const res = await fetch(`${API_BASE}/api/admin/projects/reorder`, {
+    method: "PUT",
+    headers: {
+      "Content-Type": "application/json",
+      "x-admin-key": key,
+    },
+    body: JSON.stringify({ project_ids: projectIds }),
+  });
+
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail || "Failed to reorder projects");
+  }
+  return res.json();
+}
+
 export async function adminAddExperience(expData: any, key: string) {
   const res = await fetch(`${API_BASE}/api/admin/experiences`, {
     method: "POST",

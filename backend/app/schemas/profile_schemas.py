@@ -106,6 +106,7 @@ class ProfileSchema(BaseModel):
     contacts: ContactInfo
     beliefs: List[BeliefItem]
     experiences: List[ExperienceSchema]
+    internships: Optional[List[ExperienceSchema]] = Field(default_factory=list)
     projects: List[ProjectSchema]
     skills: Dict[str, List[str]]
     education: List[EducationSchema]
@@ -240,6 +241,9 @@ class UpdateProjectRequest(BaseModel):
     githubUrl: Optional[str] = None
     liveUrl: Optional[str] = None
     imageUrl: Optional[str] = None
+
+class ReorderProjectsRequest(BaseModel):
+    project_ids: List[str]
 
 class UpdateSkillRequest(BaseModel):
     oldName: str

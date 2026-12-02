@@ -245,7 +245,36 @@ export const initialProfile: Profile = {
       ]
     }
   ],
-  "internships": [],
+  "internships": [
+    {
+      "id": "hcl-technologies-intern",
+      "company": "HCL Technologies",
+      "role": "Research Intern – AI/ML",
+      "period": "September 2022 – June 2023",
+      "location": "India",
+      "type": "Internship",
+      "description": "Conducted applied AI/ML research transforming unstructured mechanical engineering specifications into symbolic mathematical representations for automated CAD validation and Design for Manufacturability (DFM).",
+      "technologies": [
+        "Python",
+        "NLP",
+        "Transformers",
+        "Syntactic Parsing",
+        "Parse Trees",
+        "Symbolic Extraction",
+        "DFM",
+        "CAD Validation"
+      ],
+      "keyContributions": [
+        "Conducted applied AI/ML research within a 10-member team, focusing on automated engineering rule extraction for Design for Manufacturability (DFM).",
+        "Investigated NLP techniques, syntactic parsing, and parse tree-based approaches to interpret unstructured mechanical engineering specifications.",
+        "Prepared domain-specific supervised datasets mapping natural language engineering rules to their corresponding symbolic mathematical representations.",
+        "Explored transformer-based language models to extract engineering entities, dimensional attributes, mathematical operators, and numerical constraints.",
+        "Developed a proof-of-concept for transforming complex engineering statements into machine-interpretable mathematical expressions.",
+        "Contributed to an automated CAD-based design validation initiative aimed at identifying engineering constraint violations before manufacturing, reducing potential rework, material wastage, and production costs."
+      ],
+      "logoUrl": "/logos/hcltech.png"
+    }
+  ],
   "projects": [
     {
       "id": "autonomous-sre",
@@ -321,6 +350,45 @@ export const initialProfile: Profile = {
         "Pluggable upload support for custom SQLite and high-speed DuckDB analytics",
         "Query AST validation with bounded self-repair and strict read-only guardrails"
       ]
+    },
+    {
+      "id": "movie-recommendation-system",
+      "slug": "movie-recommendation-system",
+      "title": "BollyWise – Two-Stage Movie Recommendation Engine",
+      "tagline": "Industrial two-stage recommendation engine combining 32-D latent factor SVD retrieval, real-time closed-form Ridge projection, and Obsidian dark cinema UI.",
+      "category": "Recommender Systems & ML",
+      "featured": true,
+      "problem": "Cold-start latency and catastrophic accuracy degradation when recommending items from a catalog of 1,680+ movies with real-time feedback loops without retraining heavyweight neural networks.",
+      "architecture": "3-stage production recommender pipeline: (1) Candidate Generation: Fast Vector ANN scanning catalog to retrieve top-150 candidates in 1.4ms over 32-D latent space; (2) Contextual Heavy Ranker: SVD Ridge regression, collaborative affinity, genre alignment, director/cast synergy, and Bayesian priors in 1.6ms; (3) Re-Ranking & Diversity: Deduplication, 15% Thompson Sampling exploration, and MMR diversity (lambda=0.70); (4) Online Projection: Solves closed-form Ridge regression in 0.18ms for instant personalization upon user rating.",
+      "technologies": [
+        "Python",
+        "FastAPI",
+        "React",
+        "SVD",
+        "Ridge Regression",
+        "Vector ANN",
+        "Tailwind CSS",
+        "TMDb API"
+      ],
+      "challenges": [
+        "Achieving sub-5ms P99 latency while scoring multi-factor collaborative and content-based affinities across 1,682 titles.",
+        "Projecting dynamic user taste vectors in real-time without expensive offline batch matrix factorizations.",
+        "Balancing high relevance (NDCG@10 0.892) with catalog exploration and intra-list diversity (0.760)."
+      ],
+      "decisions": [
+        "Decoupled candidate generation (150 items in 1.4ms) from heavy multi-factor ranking, bringing end-to-end P99 latency down to 3.0ms.",
+        "Formulated online user projection as closed-form Ridge regression, solving in 0.18ms for instant feedback updates.",
+        "Integrated Thompson Sampling with Maximal Marginal Relevance (MMR, lambda=0.70) to prevent filter bubbles and ensure 78.4% catalog coverage."
+      ],
+      "highlights": [
+        "Two-stage pipeline: 32-D Vector ANN candidate retrieval + SVD Ridge heavy ranker",
+        "Sub-3.0ms P99 end-to-end latency and <0.5ms Tier-1 LRU cache hit latency",
+        "Real-time closed-form user profile projection (0.18ms) on every rating update",
+        "0.892 NDCG@10, 0.841 Recall@10, and 78.4% catalog coverage across 1,682 movies"
+      ],
+      "liveUrl": "https://movie-recommendation-system-sooty-kappa.vercel.app/",
+      "githubUrl": "https://github.com/RushikeshKothawade07/movie-recommendation-system",
+      "imageUrl": "/projects/movie-recommendation-system.png"
     },
     {
       "id": "ai-meeting-assistant",

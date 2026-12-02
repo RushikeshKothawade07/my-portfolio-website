@@ -116,18 +116,21 @@ def retrieve_grounded_context(query: str, profile_data: Dict[str, Any]) -> Tuple
     )
     sources.append("Profile Overview")
 
-    # Experience match (including Deloitte enterprise platforms: BidCraft and AgentOps)
-    if any(k in q for k in ["experience", "deloitte", "digitalmain", "work", "job", "career", "history", "role", "company", "bidcraft", "agentops", "rfp"]):
+    # Experience match (including Deloitte enterprise platforms & HCL internship)
+    if any(k in q for k in ["experience", "deloitte", "digitalmain", "hcl", "intern", "internship", "dfm", "cad", "work", "job", "career", "history", "role", "company", "bidcraft", "agentops", "rfp"]):
         exp_text = "PROFESSIONAL WORK & ENTERPRISE PLATFORMS:\n"
-        for exp in profile_data.get("experiences", []):
+        for exp in profile_data.get("experiences", []) + profile_data.get("internships", []):
             exp_text += f"- Company: {exp['company']} | Role: {exp['role']} | Period: {exp['period']} | Type: {exp.get('type', 'Full-time')}\n  Description: {exp['description']}\n  Tech: {', '.join(exp.get('technologies', []))}\n"
+            if exp.get("keyContributions"):
+                for kc in exp["keyContributions"]:
+                    exp_text += f"  * {kc}\n"
             if exp.get("projects"):
                 for p in exp["projects"]:
                     exp_text += f"  * Project: {p.get('title')} [{p.get('badge', '')}]\n"
                     for b in p.get("bullets", []):
                         exp_text += f"    - {b}\n"
         sections.append(exp_text)
-        sources.append("Deloitte Experience")
+        sources.append("Professional Experience")
 
     # Personal & Featured Projects match
     for proj in profile_data.get("projects", []):

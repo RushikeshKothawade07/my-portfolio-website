@@ -33,6 +33,9 @@ import {
   BookOpen,
   FileText,
   GraduationCap,
+  GripVertical,
+  ArrowUp,
+  ArrowDown,
 } from "lucide-react";
 import {
   verifyAdminKey,
@@ -42,6 +45,7 @@ import {
   adminDeleteSkill,
   adminAddProject,
   adminUpdateProject,
+  adminReorderProjects,
   adminDeleteProject,
   adminUploadProjectImage,
   adminUploadGeneralImage,
@@ -176,6 +180,9 @@ export default function AdminPortalPage() {
     liveUrl: "",
     imageUrl: "",
   });
+  const [draggedProjectIndex, setDraggedProjectIndex] = useState<number | null>(null);
+  const [dragOverProjectIndex, setDragOverProjectIndex] = useState<number | null>(null);
+  const [isReorderingProjects, setIsReorderingProjects] = useState(false);
 
   // 4. SKILLS STATE
   const [newSkillCategory, setNewSkillCategory] = useState("AI & Machine Learning");
@@ -625,6 +632,70 @@ export default function AdminPortalPage() {
       loadLiveProfileData(adminKey);
     } catch (err: any) {
       triggerStatus(err.message || "Failed to delete project");
+    }
+  };
+
+  const handleProjectDragStart = (e: React.DragEvent, index: number) => {
+    setDraggedProjectIndex(index);
+    e.dataTransfer.effectAllowed = "move";
+    e.dataTransfer.setData("text/plain", index.toString());
+  };
+
+  const handleProjectDragOver = (e: React.DragEvent, index: number) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "move";
+    if (dragOverProjectIndex !== index) {
+      setDragOverProjectIndex(index);
+    }
+  };
+
+  const handleProjectDragLeave = () => {
+    setDragOverProjectIndex(null);
+  };
+
+  const handleProjectDrop = async (e: React.DragEvent, dropIndex: number) => {
+    e.preventDefault();
+    if (draggedProjectIndex === null || draggedProjectIndex === dropIndex || !profile?.projects) {
+      setDraggedProjectIndex(null);
+      setDragOverProjectIndex(null);
+      return;
+    }
+
+    const updated = [...profile.projects];
+    const [movedItem] = updated.splice(draggedProjectIndex, 1);
+    updated.splice(dropIndex, 0, movedItem);
+
+    setProfile({ ...profile, projects: updated });
+    setDraggedProjectIndex(null);
+    setDragOverProjectIndex(null);
+
+    await saveProjectsOrder(updated);
+  };
+
+  const handleMoveProject = async (index: number, direction: "up" | "down") => {
+    if (!profile?.projects) return;
+    const targetIndex = direction === "up" ? index - 1 : index + 1;
+    if (targetIndex < 0 || targetIndex >= profile.projects.length) return;
+
+    const updated = [...profile.projects];
+    const [movedItem] = updated.splice(index, 1);
+    updated.splice(targetIndex, 0, movedItem);
+
+    setProfile({ ...profile, projects: updated });
+    await saveProjectsOrder(updated);
+  };
+
+  const saveProjectsOrder = async (updatedProjects: Project[]) => {
+    try {
+      setIsReorderingProjects(true);
+      const projectIds = updatedProjects.map((p) => p.id);
+      await adminReorderProjects(projectIds, adminKey);
+      triggerStatus("Project display order updated successfully!");
+    } catch (err: any) {
+      triggerStatus(`Failed to update project order: ${err.message}`);
+      loadLiveProfileData(adminKey);
+    } finally {
+      setIsReorderingProjects(false);
     }
   };
 
@@ -2303,32 +2374,87 @@ export default function AdminPortalPage() {
             {/* Existing Projects List */}
             {profile && profile.projects && (
               <div className="space-y-4">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
-                  <div className="text-xs font-mono uppercase tracking-wider text-[#999E97] font-semibold">
-                    Active Published Projects ({profile.projects.length})
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3.5 rounded-xl bg-[#141614] border border-[#262A26]">
+                  <div className="flex items-center space-x-3">
+                    <span className="text-xs font-mono uppercase tracking-wider text-[#F2F2EC] font-bold">
+                      Active Published Projects ({profile.projects.length})
+                    </span>
+                    {isReorderingProjects && (
+                      <span className="inline-flex items-center space-x-1.5 px-2 py-0.5 rounded bg-[#B8F36B]/10 border border-[#B8F36B]/30 text-[11px] font-mono text-[#B8F36B]">
+                        <Loader2 className="w-3 h-3 animate-spin" />
+                        <span>Saving order...</span>
+                      </span>
+                    )}
                   </div>
-                  <div className="text-[11px] font-mono text-[#9CA3AF]">
-                    Click &quot;Edit Details&quot; to modify content or &quot;Upload Image&quot; to update screenshots
+                  <div className="flex items-center space-x-1.5 text-[11px] font-mono text-[#B8F36B]">
+                    <GripVertical className="w-3.5 h-3.5" />
+                    <span>Drag cards by the handle or use arrows to rearrange order</span>
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 gap-4">
-                  {profile.projects.map((proj) => {
+                  {profile.projects.map((proj, index) => {
                     const activeImage = proj.imageUrl || `/projects/${proj.slug}.png`;
                     const isUploading = uploadingProjectId === proj.id;
                     const isEditing = editingProjectId === proj.id;
+                    const isBeingDragged = draggedProjectIndex === index;
+                    const isDragOver = dragOverProjectIndex === index && !isBeingDragged;
 
                     return (
                       <div
                         key={proj.id}
+                        draggable={!isEditing}
+                        onDragStart={(e) => handleProjectDragStart(e, index)}
+                        onDragOver={(e) => handleProjectDragOver(e, index)}
+                        onDragLeave={handleProjectDragLeave}
+                        onDrop={(e) => handleProjectDrop(e, index)}
+                        onDragEnd={() => {
+                          setDraggedProjectIndex(null);
+                          setDragOverProjectIndex(null);
+                        }}
                         className={`rounded-xl border transition-all ${
-                          isEditing
+                          isBeingDragged
+                            ? "opacity-40 border-dashed border-[#B8F36B] bg-[#1a201a]"
+                            : isDragOver
+                            ? "border-2 border-[#B8F36B] shadow-[0_0_15px_rgba(184,243,107,0.25)] bg-[#1c221c]"
+                            : isEditing
                             ? "bg-[#141614] border-2 border-[#B8F36B]/60 p-6 space-y-5"
                             : "bg-[#181A18] border-[#292D28] hover:border-[#3A403A] p-5"
                         }`}
                       >
                         {!isEditing ? (
                           <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-5">
+                            {/* Drag Handle & Quick Reorder Controls */}
+                            <div className="flex items-center space-x-2 flex-shrink-0 self-center md:self-auto">
+                              <div
+                                className="p-2 rounded-lg bg-[#141614] border border-[#2B302B] hover:border-[#B8F36B] text-[#9CA3AF] hover:text-[#B8F36B] cursor-grab active:cursor-grabbing transition-colors"
+                                title="Drag to reorder"
+                              >
+                                <GripVertical className="w-5 h-5" />
+                              </div>
+                              <div className="flex flex-col space-y-1">
+                                <button
+                                  type="button"
+                                  disabled={index === 0 || isReorderingProjects}
+                                  onClick={() => handleMoveProject(index, "up")}
+                                  className="p-1 rounded bg-[#141614] border border-[#2B302B] hover:border-[#B8F36B] text-[#9CA3AF] hover:text-[#B8F36B] disabled:opacity-20 disabled:hover:text-[#9CA3AF] transition-colors"
+                                  title="Move Up"
+                                >
+                                  <ArrowUp className="w-3 h-3" />
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={index === profile.projects.length - 1 || isReorderingProjects}
+                                  onClick={() => handleMoveProject(index, "down")}
+                                  className="p-1 rounded bg-[#141614] border border-[#2B302B] hover:border-[#B8F36B] text-[#9CA3AF] hover:text-[#B8F36B] disabled:opacity-20 disabled:hover:text-[#9CA3AF] transition-colors"
+                                  title="Move Down"
+                                >
+                                  <ArrowDown className="w-3 h-3" />
+                                </button>
+                              </div>
+                              <span className="text-xs font-mono text-[#6B7280] w-6 text-center font-bold">#{index + 1}</span>
+                            </div>
+
                             <div className="flex items-start sm:items-center space-x-4 flex-1">
                               <div className="relative w-28 h-20 sm:w-36 sm:h-24 rounded-lg bg-[#0C0D0C] border border-[#262A26] overflow-hidden flex-shrink-0 group">
                                 <img

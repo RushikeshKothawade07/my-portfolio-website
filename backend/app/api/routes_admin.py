@@ -2,7 +2,11 @@ import os
 import re
 import time
 import uuid
+import json
+import logging
 from pathlib import Path
+
+logger = logging.getLogger(__name__)
 from fastapi import APIRouter, Depends, HTTPException, Header, UploadFile, File, Form
 from sqlalchemy.future import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -15,7 +19,7 @@ from app.models.db_models import (
     EducationModel, RecommendationModel
 )
 from app.schemas.profile_schemas import (
-    AdminAuthRequest, CreateProjectRequest, UpdateProjectRequest, CreateSkillRequest, UpdateSkillRequest,
+    AdminAuthRequest, CreateProjectRequest, UpdateProjectRequest, ReorderProjectsRequest, CreateSkillRequest, UpdateSkillRequest,
     CreateCertificationRequest, UpdateCertificationRequest, UpdateProfileRequest, CreateExperienceRequest, UpdateExperienceRequest,
     CreateEducationRequest, UpdateEducationRequest, CreateRecommendationRequest, UpdateRecommendationRequest
 )
@@ -73,6 +77,52 @@ async def add_project(
     db.add(new_project)
     await db.commit()
     return {"success": True, "project_id": new_project.id}
+
+@router.put("/projects/reorder")
+async def reorder_projects(
+    payload: ReorderProjectsRequest,
+    db: AsyncSession = Depends(get_db),
+    authorized: bool = Depends(verify_admin_key)
+):
+    # 1. Update order_index in database
+    for idx, pid in enumerate(payload.project_ids):
+        res = await db.execute(
+            select(ProjectModel).where(
+                (ProjectModel.id == pid) | (ProjectModel.slug == pid)
+            )
+        )
+        proj = res.scalars().first()
+        if proj:
+            proj.order_index = idx
+    await db.commit()
+
+    # 2. Update order in profile.json so it persists across database syncs
+    try:
+        json_path = Path(__file__).parent.parent / "knowledge_base" / "profile.json"
+        if json_path.exists():
+            with open(json_path, "r", encoding="utf-8") as f:
+                data = json.load(f)
+            
+            projects_dict = {p["id"]: p for p in data.get("projects", [])}
+            new_list = []
+            for pid in payload.project_ids:
+                if pid in projects_dict:
+                    new_list.append(projects_dict[pid])
+            for p in data.get("projects", []):
+                if p["id"] not in payload.project_ids:
+                    new_list.append(p)
+            
+            data["projects"] = new_list
+            with open(json_path, "w", encoding="utf-8") as f:
+                json.dump(data, f, indent=2)
+    except Exception as e:
+        logger.warning(f"Could not write reordered projects to profile.json: {e}")
+
+    return {
+        "success": True,
+        "message": f"Successfully reordered {len(payload.project_ids)} projects",
+        "project_ids": payload.project_ids
+    }
 
 @router.put("/projects/{project_id}")
 async def update_project(
